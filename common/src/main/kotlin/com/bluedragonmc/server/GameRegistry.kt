@@ -74,6 +74,7 @@ object GameRegistry {
             instances.forEach { instance ->
                 val owner = games.find { it.ownsInstance(instance) }
                 if (owner != null || games.any { instance in it.getRequiredInstances() }) {
+                    instance.removeTag(INACTIVE_SINCE_TAG)
                     return@forEach
                 }
                 if (!instance.hasTag(INACTIVE_SINCE_TAG)) {
