@@ -30,7 +30,7 @@ import kotlin.reflect.KProperty
 
 /** The argument fragment currently being typed. */
 private val Suggestion.currentWord: String
-    get() = input.substringAfterLast(' ').removeSuffix("\u0000")
+    get() = input.substringAfterLast(' ')
 
 open class ArgumentTypeDelegation<T : Any>(private val block: (property: KProperty<*>) -> Argument<T>) {
 

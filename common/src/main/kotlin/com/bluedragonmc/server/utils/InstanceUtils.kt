@@ -10,6 +10,7 @@ import net.minestom.server.instance.Instance
 import net.minestom.server.timer.Task
 import java.time.Duration
 import java.util.*
+import java.util.concurrent.CancellationException
 import java.util.concurrent.CompletableFuture
 
 object InstanceUtils {
@@ -50,7 +51,10 @@ object InstanceUtils {
             if (lobby != null) {
                 return CompletableFuture.allOf(
                     *instance.players.map {
-                        lobby.addPlayer(it, sendPlayer = true)
+                        lobby.addPlayer(it, sendPlayer = true).exceptionally { throwable ->
+                            if (throwable is CancellationException || throwable.cause is CancellationException) null
+                            else throw throwable
+                        }
                     }.toTypedArray()
                 )
             } else {

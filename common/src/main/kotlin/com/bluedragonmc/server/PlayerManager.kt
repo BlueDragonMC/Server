@@ -11,6 +11,7 @@ import net.minestom.server.entity.Player
 import net.minestom.server.instance.Instance
 import net.minestom.server.utils.async.AsyncUtils
 import org.slf4j.LoggerFactory
+import java.util.concurrent.CancellationException
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CopyOnWriteArrayList
 
@@ -30,8 +31,9 @@ class PlayerManager(private val game: Game) {
         _players.add(player)
         if (sendPlayer && (player.instance == null || !game.ownsInstance(player.instance!!))) {
             try {
-                return sendToInstance(player).whenComplete { _, _ ->
-                    game.callEvent(PlayerJoinGameEvent(player, game))
+                return sendToInstance(player).whenComplete { _, throwable ->
+                    val cancelled = throwable is CancellationException || throwable?.cause is CancellationException
+                    if (!cancelled) game.callEvent(PlayerJoinGameEvent(player, game))
                 }
             } catch (e: Throwable) {
                 logger.error("Failed to send ${player.username} to an instance", e)
