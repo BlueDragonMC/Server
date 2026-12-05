@@ -11,19 +11,15 @@ import com.bluedragonmc.server.service.Database
 import com.bluedragonmc.server.service.Messaging
 import com.bluedragonmc.server.utils.RpcErrors
 import com.bluedragonmc.server.utils.listenSuspend
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.TimeoutCancellationException
-import kotlinx.coroutines.async
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.*
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.NamedTextColor
 import net.minestom.server.MinecraftServer
 import net.minestom.server.event.Event
 import net.minestom.server.event.EventNode
 import net.minestom.server.event.player.AsyncPlayerConfigurationEvent
-import net.minestom.server.network.ConnectionState
-import net.minestom.server.property.ServerProperties
+import net.minestom.server.event.player.PlayerSpawnEvent
+import net.minestom.server.timer.Task
 import net.minestom.server.timer.TaskSchedule
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -146,28 +142,32 @@ object InitialInstanceRouter : Bootstrap(EnvType.PRODUCTION) {
                     game.getModule<SpawnpointModule>().spawnpointProvider.getSpawnpoint(player)
             }
 
+            var timeoutTask: Task? = null
+            val spawnListenerNode = EventNode.all("initial-instance-router-${player.uuid}")
+            spawnListenerNode.priority = 1 // Run after the game's event node
 
-            var ticks = 0
+            fun cleanupSpawnListener() {
+                MinecraftServer.getGlobalEventHandler().removeChild(spawnListenerNode)
+                timeoutTask?.cancel()
+            }
 
-            // Wait up to 10 seconds for the player to enter the PLAY phase and then add them to the game.
-            MinecraftServer.getSchedulerManager().submitTask {
-                ticks ++
+            spawnListenerNode.addListener(PlayerSpawnEvent::class.java) { spawnEvent ->
+                if (spawnEvent.player != player || !spawnEvent.isFirstSpawn) return@addListener
+                cleanupSpawnListener()
                 val currentGame = GameRegistry.findGame(gameId)
                 if (currentGame == null) {
-                    // The game has ended while the player was waiting to spawn.
+                    // The game ended while the player was spawning.
                     player.kick(INSTANCE_NOT_REGISTERED)
-                    return@submitTask TaskSchedule.stop()
+                    return@addListener
                 }
-                if (player.playerConnection.clientState == ConnectionState.PLAY) {
-                    currentGame.addPlayer(player, sendPlayer = false)
-                    return@submitTask TaskSchedule.stop()
-                } else if (ticks < ServerProperties.SERVER_TICKS_PER_SECOND.get() * 10) {
-                    return@submitTask TaskSchedule.nextTick()
-                } else {
-                    player.kick(LOAD_TIMED_OUT)
-                    return@submitTask TaskSchedule.stop()
-                }
+                currentGame.addPlayer(player, sendPlayer = false)
             }
+            MinecraftServer.getGlobalEventHandler().addChild(spawnListenerNode)
+
+            timeoutTask = MinecraftServer.getSchedulerManager().buildTask {
+                cleanupSpawnListener()
+                player.kick(LOAD_TIMED_OUT)
+            }.delay(TaskSchedule.seconds(10)).schedule()
 
             Messaging.IO.launch {
                 Messaging.outgoing.playerTransfer(player, gameId)
