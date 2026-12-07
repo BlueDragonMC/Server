@@ -52,12 +52,10 @@ class SidebarModule(private val title: String) : GameModule() {
                 binding.updateFor(player)
         }
         eventNode.addListener(PlayerJoinGameEvent::class.java) { event ->
-            scheduleNextTick {
-                val sidebar = sidebars.getOrPut(event.player) { createSidebar() }
-                sidebar.addViewer(event.player)
-                if (::binding.isInitialized)
-                    binding.updateFor(event.player)
-            }
+            val sidebar = sidebars.getOrPut(event.player) { createSidebar() }
+            sidebar.addViewer(event.player)
+            if (::binding.isInitialized)
+                binding.updateFor(event.player)
         }
         eventNode.addListener(PlayerLeaveGameEvent::class.java) { event ->
             sidebars[event.player]?.removeViewer(event.player)
