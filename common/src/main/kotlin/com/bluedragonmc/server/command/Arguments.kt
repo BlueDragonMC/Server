@@ -21,7 +21,6 @@ import net.minestom.server.command.builder.suggestion.SuggestionEntry
 import net.minestom.server.instance.Instance
 import net.minestom.server.instance.block.Block
 import net.minestom.server.item.ItemStack
-import net.minestom.server.network.NetworkBuffer
 import net.minestom.server.utils.entity.EntityFinder
 import net.minestom.server.utils.location.RelativeVec
 import java.util.*
@@ -79,7 +78,7 @@ class ArgumentInstance(id: String) : Argument<Instance>(id) {
 }
 
 class ArgumentGameId(id: String) : Argument<Game>(id) {
-    private val backingArgument = ArgumentString(id)
+    private val backingArgument = ArgumentWord(id)
 
     companion object {
         private const val INVALID_GAME_ID = -1 // Arbitrary error code, see ArgumentSyntaxException
@@ -98,12 +97,6 @@ class ArgumentGameId(id: String) : Argument<Game>(id) {
         val gameId = backingArgument.parse(sender, input)
         return GameRegistry.findGame(gameId)
             ?: throw ArgumentSyntaxException("Game not found", gameId, INVALID_GAME_ID)
-    }
-
-    override fun nodeProperties(): ByteArray {
-        return NetworkBuffer.makeArray { packetWriter: NetworkBuffer ->
-            packetWriter.write(NetworkBuffer.VAR_INT, 0) // Single word
-        }
     }
 
     override fun parser(): ArgumentParserType = backingArgument.parser()
@@ -141,11 +134,11 @@ class ArgumentGameMode(id: String) : Argument<String>(id) {
  * Resolve the value with [resolveOfflinePlayer] from a `suspendSyntax` handler.
  */
 class ArgumentOfflinePlayerName(id: String) : Argument<String>(id) {
-    private val backingArgument = ArgumentString(id)
+    private val backingArgument = ArgumentWord(id)
 
     override fun parse(sender: CommandSender, input: String) = backingArgument.parse(sender, input)
 
-    override fun parser(): ArgumentParserType = ArgumentParserType.STRING
+    override fun parser(): ArgumentParserType = backingArgument.parser()
 
     init {
         setSuggestionCallback { _, _, suggestion ->
@@ -153,12 +146,6 @@ class ArgumentOfflinePlayerName(id: String) : Argument<String>(id) {
             suggestion.entries.addAll(MinecraftServer.getConnectionManager().onlinePlayers.filter {
                 prefix.isEmpty() || it.username.startsWith(prefix)
             }.map { SuggestionEntry(it.username) })
-        }
-    }
-
-    override fun nodeProperties(): ByteArray {
-        return NetworkBuffer.makeArray { packetWriter: NetworkBuffer ->
-            packetWriter.write(NetworkBuffer.VAR_INT, 0) // Single word
         }
     }
 }
@@ -178,11 +165,11 @@ suspend fun resolveOfflinePlayer(input: String): PlayerDocument? =
  * and will be returned as-is.
  */
 class ArgumentOptionalPlayer(id: String) : Argument<String>(id) {
-    private val backingArgument = ArgumentString(id)
+    private val backingArgument = ArgumentWord(id)
 
     override fun parse(sender: CommandSender, input: String) = backingArgument.parse(sender, input)
 
-    override fun parser(): ArgumentParserType = ArgumentParserType.STRING
+    override fun parser(): ArgumentParserType = backingArgument.parser()
 
     init {
         setSuggestionCallback { _, _, suggestion ->
@@ -190,12 +177,6 @@ class ArgumentOptionalPlayer(id: String) : Argument<String>(id) {
             suggestion.entries.addAll(MinecraftServer.getConnectionManager().onlinePlayers.filter {
                 prefix.isEmpty() || it.username.startsWith(prefix)
             }.map { SuggestionEntry(it.username) })
-        }
-    }
-
-    override fun nodeProperties(): ByteArray {
-        return NetworkBuffer.makeArray { packetWriter: NetworkBuffer ->
-            packetWriter.write(NetworkBuffer.VAR_INT, 0) // Single word
         }
     }
 }

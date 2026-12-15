@@ -6,9 +6,9 @@ jvm = "25"
 kotlin = "2.4.21"
 dokka = "2.3.0"
 blossom = "2.2.0"
-minestom = "2026.12.07a-26.3"
+minestom = "2026.12.14a-26.4"
 #minestom = "dev"
-jukebox = "2026-09-26-dbfddbe"
+jukebox = "2026-12-15-f5cf68a"
 configurate = "4.2.0"
 minimessage = "5.2.0"
 mongodb = "5.15.0"
@@ -18,10 +18,10 @@ serialization = "1.13.0"
 tinylog = "2.8.1"
 atlas-projectiles = "3.0.0-fork"
 fastutil = "8.5.19"
-polar = "1.16.1"
+polar = "1.17.0"
 slf4j = "2.0.20"
 # Auto-generated GRPC/Protobuf messaging code
-rpc = "2026-11-23-1e33d92"
+rpc = "2026-12-15-8e93287"
 # Messaging dependencies
 grpc = "1.85.1"
 grpc-kotlin-stub = "1.5.0"
@@ -35,7 +35,7 @@ coroutines = "1.11.0"
 kotlin-jvm = { group = "org.jetbrains.kotlin", name = "kotlin-gradle-plugin", version.ref = "kotlin" }
 minestom = { group = "net.minestom", name = "minestom", version.ref = "minestom" }
 minestom-testing = { group = "net.minestom", name = "testing", version.ref = "minestom" }
-jukebox = { group = "com.bluedragonmc", name = "jukebox", version.ref = "jukebox" }
+jukebox = { group = "com.bluedragonmc", name = "jukebox-core", version.ref = "jukebox" }
 #jukebox = { group = "com.bluedragonmc", name = "jukebox", version = "dev" }
 configurate-yaml = { group = "org.spongepowered", name = "configurate-yaml", version.ref = "configurate" }
 configurate-gson = { group = "org.spongepowered", name = "configurate-gson", version.ref = "configurate" }

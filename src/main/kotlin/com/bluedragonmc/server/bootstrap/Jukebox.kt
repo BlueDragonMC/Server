@@ -5,7 +5,7 @@ import com.bluedragonmc.api.grpc.copy
 import com.bluedragonmc.api.grpc.playerSongInfo
 import com.bluedragonmc.api.grpc.playerSongQueue
 import com.bluedragonmc.jukebox.api.Song
-import com.bluedragonmc.jukebox.impl.NBSSongLoader
+import com.bluedragonmc.jukebox.nbs.NBSSongLoader
 import com.bluedragonmc.server.ModuleHolder
 import com.bluedragonmc.server.logging.LogContext
 import com.bluedragonmc.server.module.GuiModule
@@ -192,7 +192,7 @@ object Jukebox : Bootstrap() {
                 val path = child.toPath()
                 logger.debug("Loading song {}", path)
                 try {
-                    val song = loader.load(child.absolutePath, child.readBytes())
+                    val song = loader.load(child.readBytes())
                     songMap.put(song.songName, song)
                 } catch (e: Exception) {
                     logger.error("Failed to load song at path $child", e)
