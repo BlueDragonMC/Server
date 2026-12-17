@@ -10,9 +10,7 @@ import net.minestom.server.MinecraftServer
 import net.minestom.server.event.Event
 import net.minestom.server.event.EventNode
 import net.minestom.server.event.instance.InstanceUnregisterEvent
-import net.minestom.server.instance.DynamicChunk
-import net.minestom.server.instance.InstanceContainer
-import net.minestom.server.instance.LightingChunk
+import net.minestom.server.instance.*
 import net.minestom.server.registry.RegistryKey
 import net.minestom.server.tag.Tag
 import net.minestom.server.world.DimensionType
@@ -48,9 +46,9 @@ class MapProviderModule(
         // If not, create a new InstanceContainer
         instanceContainer = MinecraftServer.getInstanceManager().createInstanceContainer(dimensionType)
         val source = mapSource
-        instanceContainer.chunkLoader = DeferredChunkLoader(Database.IO.async {
+        instanceContainer.chunkLoader = ReadOnlyChunkLoader(DeferredChunkLoader(Database.IO.async {
             Maps.provideMap(source)
-        })
+        }))
         instanceContainer.setChunkSupplier(::LightingChunk)
         instanceContainer.setTag(MAP_NAME_TAG, mapSource.id)
 
@@ -67,5 +65,28 @@ class MapProviderModule(
                 loadedMaps.entries.removeIf { (_, instance) -> instance == event.instance }
             }
         }
+    }
+}
+
+/**
+ * Delegates chunk loading to [delegate], but does not write chunks back when they are unloaded.
+ *
+ * PolarLoader re-serializes the entire chunk when it is unloaded, which would otherwise run
+ * unnecessary synchronous work on the tick thread when the instance is unregistered.
+ */
+private class ReadOnlyChunkLoader(private val delegate: ChunkLoader) : ChunkLoader {
+    override fun loadInstance(instance: Instance) = delegate.loadInstance(instance)
+    override fun loadChunk(instance: Instance?, chunkX: Int, chunkZ: Int): Chunk? =
+        delegate.loadChunk(instance, chunkX, chunkZ)
+
+    override fun saveInstance(instance: Instance) = delegate.saveInstance(instance)
+    override fun saveChunk(chunk: Chunk) = delegate.saveChunk(chunk)
+    override fun saveChunks(chunks: Collection<Chunk>) = delegate.saveChunks(chunks)
+
+    override fun supportsParallelSaving(): Boolean = delegate.supportsParallelSaving()
+    override fun supportsParallelLoading(): Boolean = delegate.supportsParallelLoading()
+
+    override fun unloadChunk(chunk: Chunk) {
+        // Intentionally empty
     }
 }
