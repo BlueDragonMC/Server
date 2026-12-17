@@ -26,6 +26,20 @@ import org.slf4j.LoggerFactory
 
 private val logger = LoggerFactory.getLogger(BlueDragonCommand::class.java)
 
+private fun runCommand(sender: CommandSender, block: suspend () -> Unit) {
+    TickDispatcher.launch {
+        try {
+            block()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            if (e is BlueDragonCommand.SilentCommandException) return@launch
+            RpcErrors.log("Error executing command", e, logger)
+            sender.sendMessage("There was an internal error executing this command." withColor errorColor)
+        }
+    }
+}
+
 /**
  * A basic command class that is extended by BlueDragon commands.
  */
@@ -116,7 +130,7 @@ open class BlueDragonCommand(
         }
     }
 
-    override val conditions: MutableList<ConditionCtx.() -> Boolean> = mutableListOf()
+    override val conditions: MutableList<suspend ConditionCtx.() -> Boolean> = mutableListOf()
 
     init {
         block()
@@ -127,15 +141,17 @@ open class BlueDragonCommand(
      */
     open fun shouldLogAsCommand(arguments: String): Boolean = true
 
-    fun usage(block: CommandCtx.() -> Unit) = setDefaultExecutor { sender, context ->
-        if (sender is ConsoleSender) {
-            block(CommandCtx(sender, context))
-            return@setDefaultExecutor
+    fun usage(block: suspend CommandCtx.() -> Unit) = setDefaultExecutor { sender, context ->
+        runCommand(sender) {
+            if (sender is ConsoleSender) {
+                block(CommandCtx(sender, context))
+            } else {
+                sender as CustomPlayer
+                if (permission == null || Permissions.hasPermission(sender.uuid, permission) == true)
+                    block(CommandCtx(sender, context))
+                else sender.sendMessage(Component.translatable("commands.help.failed", errorColor))
+            }
         }
-        sender as CustomPlayer
-        if (permission == null || Permissions.hasPermission(sender.uuid, permission) == true)
-            block(CommandCtx(sender, context))
-        else sender.sendMessage(Component.translatable("commands.help.failed", errorColor))
     }
 
     fun usage(usageString: String) = usage {
@@ -148,9 +164,10 @@ open class BlueDragonCommand(
     private fun constructSubcommand(name: String, block: BlueDragonCommand.() -> Unit) =
         BlueDragonCommand(name, emptyArray(), permission, block)
 
-    fun syntax(vararg args: Argument<*>, block: CommandCtx.() -> Unit) = Syntax(this, args.toList(), block)
+    fun syntax(vararg args: Argument<*>, block: suspend CommandCtx.() -> Unit) =
+        Syntax(this, args.toList(), block)
     fun suspendSyntax(vararg args: Argument<*>, block: suspend CommandCtx.() -> Unit) =
-        BlockingSyntax(this, args.toList(), block)
+        Syntax(this, args.toList(), block)
 
     open class CommandCtx(val sender: CommandSender, val ctx: CommandContext) {
         val player by lazy { sender as Player }
@@ -169,48 +186,35 @@ open class BlueDragonCommand(
 
     data class ConditionCtx(val sender: CommandSender, val ctx: CommandContext)
 
-    open class Syntax(parent: Command, args: List<Argument<*>>, val handler: CommandCtx.() -> Unit) :
+    open class Syntax(parent: Command, args: List<Argument<*>>, val handler: suspend CommandCtx.() -> Unit) :
         ConditionHolder {
-        override val conditions: MutableList<ConditionCtx.() -> Boolean> = mutableListOf()
+        override val conditions: MutableList<suspend ConditionCtx.() -> Boolean> = mutableListOf()
 
         init {
             val permission = (parent as BlueDragonCommand).permission
             if (permission != null) this.requirePermission(permission)
             parent.addSyntax({ sender, context ->
-                try {
-                    if (!conditionsPass(ConditionCtx(sender, context))) return@addSyntax
-                    handler(CommandCtx(sender, context))
-                } catch (e: Throwable) {
-                    if (e is SilentCommandException) return@addSyntax
-                    RpcErrors.log("Error executing command", e, logger)
-                    sender.sendMessage("There was an internal error executing this command." withColor errorColor)
+                runCommand(sender) {
+                    if (conditionsPass(ConditionCtx(sender, context))) {
+                        handler(CommandCtx(sender, context))
+                    }
                 }
             }, *args.toTypedArray())
         }
     }
 
-    class BlockingSyntax(parent: Command, args: List<Argument<*>>, handler: suspend CommandCtx.() -> Unit) :
-        Syntax(parent, args, {
-            TickDispatcher.launch {
-                try {
-                    handler()
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    if (e is SilentCommandException) return@launch
-                    RpcErrors.log("Error executing command", e, logger)
-                    sender.sendMessage("There was an internal error executing this command." withColor errorColor)
-                }
-            }
-        })
-
     class SilentCommandException(message: String?) : RuntimeException(message)
 }
 
 interface ConditionHolder {
-    val conditions: MutableList<BlueDragonCommand.ConditionCtx.() -> Boolean>
+    val conditions: MutableList<suspend BlueDragonCommand.ConditionCtx.() -> Boolean>
 
-    fun conditionsPass(context: BlueDragonCommand.ConditionCtx) = conditions.all { it(context) }
+    suspend fun conditionsPass(context: BlueDragonCommand.ConditionCtx): Boolean {
+        for (condition in conditions) {
+            if (!condition(context)) return false
+        }
+        return true
+    }
 
     fun requirePlayers() {
         conditions.add {

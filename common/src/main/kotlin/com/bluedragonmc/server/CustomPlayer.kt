@@ -22,6 +22,7 @@ import net.minestom.server.network.player.PlayerConnection
 import net.minestom.server.potion.PotionEffect
 import net.minestom.server.utils.async.AsyncUtils
 import java.util.concurrent.CompletableFuture
+import com.bluedragonmc.server.api.PlayerMeta as PermissionPlayerMeta
 
 open class CustomPlayer(playerConnection: PlayerConnection, gameProfile: GameProfile) :
     Player(playerConnection, gameProfile) {
@@ -38,7 +39,15 @@ open class CustomPlayer(playerConnection: PlayerConnection, gameProfile: GamePro
     var virtualItems = mutableListOf<ShopModule.VirtualItem>()
 
     lateinit var data: PlayerDocument
-    val permissionMetadata by lazy { Permissions.getMetadata(uuid) }
+
+    @Volatile
+    var permissionMetadata: PermissionPlayerMeta = DEFAULT_PERMISSION_META
+        private set
+
+    suspend fun loadPermissionMetadata(): PermissionPlayerMeta {
+        permissionMetadata = Permissions.getMetadata(uuid)
+        return permissionMetadata
+    }
 
     fun updateDisplayName(teamColor: TextColor?) {
         displayName = Component.empty() + permissionMetadata.prefix + username.withColor(
@@ -134,6 +143,14 @@ open class CustomPlayer(playerConnection: PlayerConnection, gameProfile: GamePro
     fun setDead(dead: Boolean) = refreshIsDead(dead)
 
     companion object {
+        /** Sample metadata used briefly after the player is created but before their data loads */
+        private val DEFAULT_PERMISSION_META = PermissionPlayerMeta(
+            prefix = Component.empty(),
+            suffix = Component.empty(),
+            primaryGroup = "default",
+            rankColor = NamedTextColor.GRAY,
+        )
+
         /**
          * Gets the XP level based on the total number of XP specified.
          */

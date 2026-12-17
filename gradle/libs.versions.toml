@@ -49,6 +49,7 @@ bson-kotlinx = { group = "org.mongodb", name = "bson-kotlinx", version.ref = "mo
 serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "serialization" }
 caffeine = { group = "com.github.ben-manes.caffeine", name = "caffeine", version.ref = "caffeine" }
 okhttp = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhttp" }
+okhttp-coroutines = { group = "com.squareup.okhttp3", name = "okhttp-coroutines", version.ref = "okhttp" }
 rpc = { group = "com.bluedragonmc", name = "rpc", version.ref = "rpc" }
 #rpc = { group = "com.bluedragonmc", name = "rpc", version = "dev" }
 grpc-protobuf = { group = "io.grpc", name = "grpc-protobuf", version.ref = "grpc" }

@@ -14,6 +14,7 @@ import okhttp3.Cache
 import okhttp3.CacheControl
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.coroutines.executeAsync
 import java.io.File
 import java.util.*
 import java.util.concurrent.TimeUnit
@@ -34,13 +35,12 @@ class PermissionManagerImpl : PermissionManager {
 
     private val gson = Gson()
 
-    override fun hasPermission(player: UUID, node: String): Boolean? {
+    override suspend fun hasPermission(player: UUID, node: String): Boolean? {
         val request = Request.Builder()
             .url("$baseUrl/user/$player/permission-check?permission=$node")
             .get()
             .build()
-        val reply = client.newCall(request).execute()
-        val str = reply.body?.string()
+        val str = client.newCall(request).executeAsync().use { it.body.string() }
         return when (val result = gson.fromJson(str, JsonObject::class.java).get("result").asString) {
             "undefined" -> null
             "false" -> false
@@ -49,12 +49,12 @@ class PermissionManagerImpl : PermissionManager {
         }
     }
 
-    override fun getMetadata(player: UUID): PlayerMeta {
+    override suspend fun getMetadata(player: UUID): PlayerMeta {
         val request = Request.Builder()
             .url("$baseUrl/user/$player/meta")
             .get()
             .build()
-        val reply = client.newCall(request).execute().body?.string()
+        val reply = client.newCall(request).executeAsync().use { it.body.string() }
         val obj = gson.fromJson(reply, JsonObject::class.java)
         val meta = obj.get("meta").asJsonObject
         return PlayerMeta(

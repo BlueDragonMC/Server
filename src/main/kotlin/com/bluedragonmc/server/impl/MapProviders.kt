@@ -1,7 +1,6 @@
 package com.bluedragonmc.server.impl
 
 import com.bluedragonmc.server.service.Maps
-import kotlinx.coroutines.suspendCancellableCoroutine
 import net.hollowcube.polar.PolarDataConverter
 import net.hollowcube.polar.PolarLoader
 import net.hollowcube.polar.PolarWorld
@@ -11,13 +10,11 @@ import net.minestom.server.instance.InstanceContainer
 import net.minestom.server.instance.anvil.AnvilLoader
 import okhttp3.*
 import okhttp3.RequestBody.Companion.toRequestBody
-import okio.IOException
+import okhttp3.coroutines.executeAsync
 import org.slf4j.LoggerFactory
 import java.net.URI
 import java.nio.file.Files
 import java.nio.file.Paths
-import kotlin.coroutines.resume
-import kotlin.coroutines.resumeWithException
 
 private val client = OkHttpClient()
 
@@ -28,7 +25,7 @@ class PolarMapProvider : Maps.MapProvider<PolarLoader>() {
     override suspend fun provideMap(source: Maps.MapSource): PolarLoader {
         logger.info("Providing Polar map at ${source.url}")
         val request = Request.Builder().url(source.url).build()
-        val response = client.newCall(request).await()
+        val response = client.newCall(request).executeAsync()
         val body = response.body
             ?: error("No response body while downloading map '${source.id}' from ${source.url}")
         logger.info("Got response of length ${body.contentLength()} (HTTP ${response.code})")
@@ -56,7 +53,7 @@ class PolarMapProvider : Maps.MapProvider<PolarLoader>() {
 
     override suspend fun uploadMap(source: Maps.MapSource, bytes: ByteArray) {
         val request = Request.Builder().url(source.url).method("POST", bytes.toRequestBody()).build()
-        client.newCall(request).await()
+        client.newCall(request).executeAsync()
     }
 }
 
@@ -84,22 +81,3 @@ class AnvilMapProvider : Maps.MapProvider<AnvilLoader>() {
         TODO("Anvil map saving is not implemented")
     }
 }
-
-private suspend fun Call.await(): Response =
-    suspendCancellableCoroutine { cont ->
-        enqueue(object : Callback {
-            override fun onFailure(call: Call, e: IOException) {
-                if (cont.isActive) {
-                    cont.resumeWithException(e)
-                }
-            }
-
-            override fun onResponse(call: Call, response: Response) {
-                cont.resume(response)
-            }
-        })
-
-        cont.invokeOnCancellation {
-            cancel()
-        }
-    }
