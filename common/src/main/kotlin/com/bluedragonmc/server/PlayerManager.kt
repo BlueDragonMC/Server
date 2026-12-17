@@ -30,6 +30,30 @@ class PlayerManager(private val game: Game) {
     private val _players: MutableList<Player> = CopyOnWriteArrayList()
     val players: List<Player> = _players
 
+    private val slotLock = Any()
+    private var reservedSlots = 0
+
+    internal fun tryReserveSlot(): Boolean = synchronized(slotLock) {
+        if (_players.size + reservedSlots >= game.maxPlayers) return false
+        reservedSlots++
+        true
+    }
+
+    internal fun releaseReservedSlot() = synchronized(slotLock) {
+        check(reservedSlots > 0) { "No join slot reserved" }
+        reservedSlots--
+    }
+
+    internal fun releaseReservedSlot(preparation: JoinPreparation.Ready) {
+        check(preparation.game === game) { "Join preparation belongs to a different game" }
+        synchronized(slotLock) {
+            if (preparation.consumeSlot()) {
+                check(reservedSlots > 0) { "No join slot reserved" }
+                reservedSlots--
+            }
+        }
+    }
+
     suspend fun checkJoin(player: Player): AsyncPlayerPreJoinGameEvent {
         val event = AsyncPlayerPreJoinGameEvent(player, game)
 
@@ -47,9 +71,19 @@ class PlayerManager(private val game: Game) {
         return event
     }
 
-    internal fun add(player: Player, sendPlayer: Boolean): CompletableFuture<Instance> {
+    internal fun add(
+        preparation: JoinPreparation.Ready,
+        player: Player,
+        sendPlayer: Boolean,
+    ): CompletableFuture<Instance> {
+        check(preparation.game === game) { "Join preparation belongs to a different game" }
         GameRegistry.findGame(player)?.roster?.remove(player)
-        _players.add(player)
+        synchronized(slotLock) {
+            check(preparation.consumeSlot()) { "Join preparation has already been used or released" }
+            check(reservedSlots > 0) { "No join slot reserved for commit" }
+            reservedSlots--
+            _players.add(player)
+        }
         if (sendPlayer && (player.instance == null || !game.ownsInstance(player.instance!!))) {
             try {
                 return sendToInstance(player).whenComplete { _, throwable ->

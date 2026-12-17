@@ -19,6 +19,7 @@ import net.minestom.server.MinecraftServer
 import net.minestom.server.event.Event
 import net.minestom.server.event.EventNode
 import net.minestom.server.event.player.AsyncPlayerConfigurationEvent
+import net.minestom.server.event.player.PlayerDisconnectEvent
 import net.minestom.server.event.player.PlayerSpawnEvent
 import net.minestom.server.timer.Task
 import net.minestom.server.timer.TaskSchedule
@@ -134,6 +135,7 @@ object InitialInstanceRouter : Bootstrap(EnvType.PRODUCTION) {
                 LogContext.with(LogContext.player(event.player)) {
                     logger.warn("Tried to send ${event.player.username} to an unregistered instance!")
                 }
+                game.releaseJoin(preparedJoin)
                 event.player.kick(INSTANCE_NOT_REGISTERED)
                 return@listenSuspend
             }
@@ -168,15 +170,22 @@ object InitialInstanceRouter : Bootstrap(EnvType.PRODUCTION) {
                 val currentGame = GameRegistry.findGame(gameId)
                 if (currentGame == null) {
                     // The game ended while the player was spawning.
+                    preparedJoin.game.releaseJoin(preparedJoin)
                     player.kick(INSTANCE_NOT_REGISTERED)
                     return@addListener
                 }
                 currentGame.addPlayerNow(preparedJoin, player, sendPlayer = false)
             }
+            spawnListenerNode.addListener(PlayerDisconnectEvent::class.java) { disconnectEvent ->
+                if (disconnectEvent.player != player) return@addListener
+                cleanupSpawnListener()
+                preparedJoin.game.releaseJoin(preparedJoin)
+            }
             MinecraftServer.getGlobalEventHandler().addChild(spawnListenerNode)
 
             timeoutTask = MinecraftServer.getSchedulerManager().buildTask {
                 cleanupSpawnListener()
+                preparedJoin.game.releaseJoin(preparedJoin)
                 player.kick(LOAD_TIMED_OUT)
             }.delay(TaskSchedule.seconds(10)).schedule()
 

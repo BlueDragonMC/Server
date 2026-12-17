@@ -18,6 +18,7 @@ import kotlinx.coroutines.withTimeout
 import net.minestom.server.event.Event
 import net.minestom.server.event.EventNode
 import net.minestom.server.event.player.AsyncPlayerConfigurationEvent
+import net.minestom.server.event.player.PlayerDisconnectEvent
 import net.minestom.server.event.player.PlayerSpawnEvent
 import java.io.File
 import java.util.*
@@ -45,6 +46,11 @@ object DevInstanceRouter : Bootstrap(EnvType.DEVELOPMENT) {
             if (event.isFirstSpawn && event.instance == lobby.getInstance()) {
                 val preparedJoin = preparedJoins.remove(event.player.uuid) ?: return@addListener
                 lobby.addPlayerNow(preparedJoin, event.player, sendPlayer = false)
+            }
+        }
+        eventNode.addListener(PlayerDisconnectEvent::class.java) { event ->
+            preparedJoins.remove(event.player.uuid)?.let { preparation ->
+                preparation.game.releaseJoin(preparation)
             }
         }
         eventNode.addListener(AsyncPlayerConfigurationEvent::class.java) { event ->

@@ -11,6 +11,7 @@ import com.bluedragonmc.server.utils.GameState
 import com.bluedragonmc.server.utils.TickDispatcher
 import com.bluedragonmc.server.utils.uuidV7
 import kotlinx.coroutines.CancellationException
+import net.kyori.adventure.text.Component
 import net.minestom.server.adventure.audience.PacketGroupingAudience
 import net.minestom.server.entity.Player
 import net.minestom.server.event.Event
@@ -120,14 +121,32 @@ abstract class Game(val data: GameData) : ModuleHolder(), PacketGroupingAudience
 
     fun removeDisconnectedPlayers() = roster.removeDisconnected()
 
-    /** Returns whether [player] is allowed to join the game. */
+    /**
+     * Returns whether [player] is allowed to join the game and reserves a slot for them.
+     * If this succeeds, call [addPlayerNow] to finish adding the player or [releaseJoin] to release the reservation.
+     */
     suspend fun prepareJoin(player: Player): JoinPreparation {
-        val joinEvent = roster.checkJoin(player)
-        return if (joinEvent.isCancelled) {
-            JoinPreparation.Rejected(joinEvent.rejectionMessage)
-        } else {
-            JoinPreparation.Ready(this)
+        if (!roster.tryReserveSlot()) {
+            return JoinPreparation.Rejected(Component.translatable("queue.error.game_full"))
         }
+
+        val joinEvent = try {
+            roster.checkJoin(player)
+        } catch (e: Throwable) {
+            roster.releaseReservedSlot()
+            throw e
+        }
+
+        if (joinEvent.isCancelled) {
+            roster.releaseReservedSlot()
+            return JoinPreparation.Rejected(joinEvent.rejectionMessage)
+        }
+        return JoinPreparation.Ready(this)
+    }
+
+    /** Cancel a prepared player join. Call this when the player disconnects. */
+    fun releaseJoin(preparation: JoinPreparation.Ready) {
+        roster.releaseReservedSlot(preparation)
     }
 
     /** Adds [player] to the game. Must be called on the tick thread. */
@@ -135,10 +154,7 @@ abstract class Game(val data: GameData) : ModuleHolder(), PacketGroupingAudience
         preparation: JoinPreparation.Ready,
         player: Player,
         sendPlayer: Boolean = true,
-    ): CompletableFuture<Instance> {
-        check(preparation.game === this) { "Join preparation belongs to a different game" }
-        return roster.add(player, sendPlayer)
-    }
+    ): CompletableFuture<Instance> = roster.add(preparation, player, sendPlayer)
 
     /** Adds [player] to the game and optionally sends them to the instance. */
     fun addPlayerAsync(player: Player, sendPlayer: Boolean = true): CompletableFuture<Instance> {
@@ -160,6 +176,7 @@ abstract class Game(val data: GameData) : ModuleHolder(), PacketGroupingAudience
                 }
                 is JoinPreparation.Ready -> {
                     if (!player.isOnline) {
+                        releaseJoin(preparation)
                         result.completeExceptionally(CancellationException("Player disconnected before joining game"))
                         return@launch
                     }
@@ -172,6 +189,7 @@ abstract class Game(val data: GameData) : ModuleHolder(), PacketGroupingAudience
                             }
                         }
                     } catch (e: Throwable) {
+                        releaseJoin(preparation)
                         result.completeExceptionally(e)
                     }
                 }
