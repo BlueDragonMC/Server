@@ -2,6 +2,7 @@ package com.bluedragonmc.server.module.minigame.win
 
 import com.bluedragonmc.api.grpc.CommonTypes
 import com.bluedragonmc.server.Game
+import com.bluedragonmc.server.JoinPreparation
 import com.bluedragonmc.server.ModuleHolder
 import com.bluedragonmc.server.game.GameModeId
 import com.bluedragonmc.server.api.DatabaseConnectionStub
@@ -12,6 +13,7 @@ import com.bluedragonmc.server.module.minigame.SpawnpointModule
 import com.bluedragonmc.server.service.Database
 import com.bluedragonmc.server.service.Maps
 import com.bluedragonmc.server.service.Messaging
+import kotlinx.coroutines.runBlocking
 import com.bluedragonmc.server.utils.GameState
 import net.minestom.server.coordinate.Pos
 import net.minestom.server.entity.Player
@@ -91,6 +93,11 @@ class WinModuleTest {
         Database.initialize(DatabaseConnectionStub())
     }
 
+    private fun Game.joinForTest(player: Player) {
+        val preparation = runBlocking { prepareJoin(player) } as JoinPreparation.Ready
+        addPlayerNow(preparation, player, sendPlayer = false)
+    }
+
     private fun connect(env: Env, instance: Instance): Player {
         val profile = GameProfile(UUID.randomUUID(), "Player${nameCounter.incrementAndGet()}")
         val connection = RecordingConnection()
@@ -116,9 +123,9 @@ class WinModuleTest {
     fun `Scores are ranked descending with ties grouped`(env: Env) {
         val game = TestGame(env, WinModule(WinModule.WinCondition.MANUAL, ranking = Ranking.SCORE_DESC))
         game.init()
-        val a = connect(env, game.createdInstance).also { game.addPlayer(it, sendPlayer = false) }
-        val b = connect(env, game.createdInstance).also { game.addPlayer(it, sendPlayer = false) }
-        val c = connect(env, game.createdInstance).also { game.addPlayer(it, sendPlayer = false) }
+        val a = connect(env, game.createdInstance).also { game.joinForTest(it) }
+        val b = connect(env, game.createdInstance).also { game.joinForTest(it) }
+        val c = connect(env, game.createdInstance).also { game.joinForTest(it) }
 
         game.winModule.reportScore(a, 60.0)
         game.winModule.reportScore(b, 60.0)
@@ -146,8 +153,8 @@ class WinModuleTest {
             )
         )
         game.init()
-        val a = connect(env, game.createdInstance).also { game.addPlayer(it, sendPlayer = false) }
-        val b = connect(env, game.createdInstance).also { game.addPlayer(it, sendPlayer = false) }
+        val a = connect(env, game.createdInstance).also { game.joinForTest(it) }
+        val b = connect(env, game.createdInstance).also { game.joinForTest(it) }
 
         game.winModule.reportScore(a, 60.0)
         game.winModule.reportScore(b, 61.0)
@@ -163,10 +170,10 @@ class WinModuleTest {
     fun `Survival ranking puts survivors first and groups near-simultaneous eliminations`(env: Env) {
         val game = TestGame(env, WinModule(WinModule.WinCondition.LAST_PLAYER_ALIVE, tieWindow = Duration.ofMillis(50)))
         game.init()
-        val a = connect(env, game.createdInstance).also { game.addPlayer(it, sendPlayer = false) }
-        val b = connect(env, game.createdInstance).also { game.addPlayer(it, sendPlayer = false) }
-        val c = connect(env, game.createdInstance).also { game.addPlayer(it, sendPlayer = false) }
-        val d = connect(env, game.createdInstance).also { game.addPlayer(it, sendPlayer = false) }
+        val a = connect(env, game.createdInstance).also { game.joinForTest(it) }
+        val b = connect(env, game.createdInstance).also { game.joinForTest(it) }
+        val c = connect(env, game.createdInstance).also { game.joinForTest(it) }
+        val d = connect(env, game.createdInstance).also { game.joinForTest(it) }
 
         // c and d are eliminated first (near each other in time); b is eliminated later
         game.winModule.reportElimination(c)
@@ -186,8 +193,8 @@ class WinModuleTest {
     fun `Win is declared with tie via declareWinners`(env: Env) {
         val game = TestGame(env, WinModule(WinModule.WinCondition.MANUAL))
         game.init()
-        val a = connect(env, game.createdInstance).also { game.addPlayer(it, sendPlayer = false) }
-        val b = connect(env, game.createdInstance).also { game.addPlayer(it, sendPlayer = false) }
+        val a = connect(env, game.createdInstance).also { game.joinForTest(it) }
+        val b = connect(env, game.createdInstance).also { game.joinForTest(it) }
 
         var winningPlayers: Collection<Player>? = null
         game.rootEventNode.addListener(WinModule.WinnerDeclaredEvent::class.java) { event ->
@@ -204,7 +211,7 @@ class WinModuleTest {
     fun `clearStandings suppresses the top three`(env: Env) {
         val game = TestGame(env, WinModule(WinModule.WinCondition.MANUAL, ranking = Ranking.SCORE_DESC))
         game.init()
-        val a = connect(env, game.createdInstance).also { game.addPlayer(it, sendPlayer = false) }
+        val a = connect(env, game.createdInstance).also { game.joinForTest(it) }
         game.winModule.reportScore(a, 10.0)
         assertEquals(1, game.winModule.getStandings().size)
 

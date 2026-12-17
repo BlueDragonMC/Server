@@ -2,14 +2,16 @@ package com.bluedragonmc.server.game
 
 import com.bluedragonmc.api.grpc.CommonTypes
 import com.bluedragonmc.server.Game
+import com.bluedragonmc.server.JoinPreparation
 import com.bluedragonmc.server.ModuleHolder
 import com.bluedragonmc.server.api.DatabaseConnectionStub
 import com.bluedragonmc.server.api.OutgoingRPCHandlerStub
-import com.bluedragonmc.server.module.instance.InstanceModule
 import com.bluedragonmc.server.module.gameplay.NPCModule
+import com.bluedragonmc.server.module.instance.InstanceModule
 import com.bluedragonmc.server.service.Database
 import com.bluedragonmc.server.service.Maps
 import com.bluedragonmc.server.service.Messaging
+import kotlinx.coroutines.runBlocking
 import net.kyori.adventure.text.Component
 import net.minestom.server.coordinate.Pos
 import net.minestom.server.entity.GameMode
@@ -149,15 +151,20 @@ class ScopedTabListTest {
 
     private fun createGame(env: Env) = TestGame(env).apply { init() }
 
+    private fun Game.joinForTest(player: Player) {
+        val preparation = runBlocking { prepareJoin(player) } as JoinPreparation.Ready
+        addPlayerNow(preparation, player, sendPlayer = false)
+    }
+
     @Test
     fun `Players in different games cannot see each other`(env: Env) {
         val gameOne = createGame(env)
         val gameTwo = createGame(env)
 
         val alice = connect(env, gameOne.instanceA)
-        gameOne.addPlayer(alice.player, sendPlayer = false)
+        gameOne.joinForTest(alice.player)
         val bob = connect(env, gameTwo.instanceA)
-        gameTwo.addPlayer(bob.player, sendPlayer = false)
+        gameTwo.joinForTest(bob.player)
 
         alice.connection.clear()
         bob.connection.clear()
@@ -183,10 +190,10 @@ class ScopedTabListTest {
         val game = createGame(env)
 
         val alice = connect(env, game.instanceA)
-        game.addPlayer(alice.player, sendPlayer = false)
+        game.joinForTest(alice.player)
 
         val bob = connect(env, game.instanceB)
-        game.addPlayer(bob.player, sendPlayer = false)
+        game.joinForTest(bob.player)
 
         assertTrue(
             alice.connection.tabListUpdatesMentioning(bob.player.uuid).isNotEmpty(),
@@ -205,10 +212,10 @@ class ScopedTabListTest {
         val game = createGame(env)
 
         val alice = connect(env, game.instanceA)
-        game.addPlayer(alice.player, sendPlayer = false)
+        game.joinForTest(alice.player)
 
         val bob = connect(env, game.instanceA)
-        game.addPlayer(bob.player, sendPlayer = false)
+        game.joinForTest(bob.player)
 
         assertTrue(
             bob.connection.tabListUpdatesMentioning(alice.player.uuid).isNotEmpty(),
@@ -224,13 +231,13 @@ class ScopedTabListTest {
         val gameTwo = createGame(env)
 
         val alice = connect(env, gameOne.instanceA)
-        gameOne.addPlayer(alice.player, sendPlayer = false)
+        gameOne.joinForTest(alice.player)
         alice.connection.clear()
 
         // Connecting Bob broadcasts his tab list entry to every online player. Alice is in a different game,
         // so she must neither receive the add nor a follow-up removal (i.e. she must never see Bob at all).
         val bob = connect(env, gameTwo.instanceA)
-        gameTwo.addPlayer(bob.player, sendPlayer = false)
+        gameTwo.joinForTest(bob.player)
 
         assertTrue(
             alice.connection.tabListUpdatesMentioning(bob.player.uuid).isEmpty(),
@@ -247,15 +254,15 @@ class ScopedTabListTest {
         val gameTwo = createGame(env)
 
         val alice = connect(env, gameOne.instanceA)
-        gameOne.addPlayer(alice.player, sendPlayer = false)
+        gameOne.joinForTest(alice.player)
         val bob = connect(env, gameOne.instanceA)
-        gameOne.addPlayer(bob.player, sendPlayer = false)
+        gameOne.joinForTest(bob.player)
 
         alice.connection.clear()
         bob.connection.clear()
 
         // Moving Bob to another game removes him from game one.
-        gameTwo.addPlayer(bob.player, sendPlayer = false)
+        gameTwo.joinForTest(bob.player)
 
         assertTrue(
             alice.connection.tabListRemovalsMentioning(bob.player.uuid).isNotEmpty(),
@@ -276,11 +283,11 @@ class ScopedTabListTest {
         val gameTwo = createGame(env)
 
         val alice = connect(env, gameOne.instanceA)
-        gameOne.addPlayer(alice.player, sendPlayer = false)
+        gameOne.joinForTest(alice.player)
         val bob = connect(env, gameOne.instanceA)
-        gameOne.addPlayer(bob.player, sendPlayer = false)
+        gameOne.joinForTest(bob.player)
         val carol = connect(env, gameTwo.instanceA)
-        gameTwo.addPlayer(carol.player, sendPlayer = false)
+        gameTwo.joinForTest(carol.player)
 
         alice.connection.clear()
         bob.connection.clear()
@@ -308,7 +315,7 @@ class ScopedTabListTest {
         game.use(NPCModule())
 
         val alice = connect(env, game.instanceA)
-        game.addPlayer(alice.player, sendPlayer = false)
+        game.joinForTest(alice.player)
         alice.connection.clear()
 
         // NPCs are entities, not players, but they use a player-model tab list entry to show their skin. That entry

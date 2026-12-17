@@ -1,10 +1,12 @@
 package com.bluedragonmc.server
 
 import com.bluedragonmc.server.api.Environment
+import com.bluedragonmc.server.event.AsyncPlayerPreJoinGameEvent
 import com.bluedragonmc.server.event.PlayerJoinGameEvent
 import com.bluedragonmc.server.event.PlayerLeaveGameEvent
 import com.bluedragonmc.server.module.instance.InstanceModule
 import com.bluedragonmc.server.module.minigame.SpawnpointModule
+import kotlinx.coroutines.suspendCancellableCoroutine
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.NamedTextColor
 import net.minestom.server.entity.Player
@@ -14,6 +16,8 @@ import org.slf4j.LoggerFactory
 import java.util.concurrent.CancellationException
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CopyOnWriteArrayList
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 
 /**
  * Owns the roster of players in a single [Game] and handles adding,
@@ -26,7 +30,24 @@ class PlayerManager(private val game: Game) {
     private val _players: MutableList<Player> = CopyOnWriteArrayList()
     val players: List<Player> = _players
 
-    fun add(player: Player, sendPlayer: Boolean = true): CompletableFuture<Instance> {
+    suspend fun checkJoin(player: Player): AsyncPlayerPreJoinGameEvent {
+        val event = AsyncPlayerPreJoinGameEvent(player, game)
+
+        suspendCancellableCoroutine { cont ->
+            val thread = Thread.startVirtualThread {
+                try {
+                    game.callEvent(event)
+                    if (cont.isActive) cont.resume(Unit)
+                } catch (e: Throwable) {
+                    if (cont.isActive) cont.resumeWithException(e)
+                }
+            }
+            cont.invokeOnCancellation { thread.interrupt() }
+        }
+        return event
+    }
+
+    internal fun add(player: Player, sendPlayer: Boolean): CompletableFuture<Instance> {
         GameRegistry.findGame(player)?.roster?.remove(player)
         _players.add(player)
         if (sendPlayer && (player.instance == null || !game.ownsInstance(player.instance!!))) {

@@ -91,6 +91,6 @@ object IPCQueue : Queue() {
             logger.info("Sending player ${player.username} to game '$gameId' and instance '${instance.uuid}'. (current instance: ${player.instance?.uuid})")
         }
 
-        game.addPlayer(player)
+        game.addPlayerAsync(player)
     }
 }

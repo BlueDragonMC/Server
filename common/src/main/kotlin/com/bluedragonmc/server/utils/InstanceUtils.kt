@@ -51,7 +51,7 @@ object InstanceUtils {
             if (lobby != null) {
                 return CompletableFuture.allOf(
                     *instance.players.map {
-                        lobby.addPlayer(it, sendPlayer = true).exceptionally { throwable ->
+                        lobby.addPlayerAsync(it, sendPlayer = true).exceptionally { throwable ->
                             if (throwable is CancellationException || throwable.cause is CancellationException) null
                             else throw throwable
                         }

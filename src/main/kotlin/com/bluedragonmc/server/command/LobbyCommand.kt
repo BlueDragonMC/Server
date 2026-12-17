@@ -35,7 +35,7 @@ class LobbyCommand(name: String, vararg aliases: String?) : BlueDragonCommand(na
             }
             return@suspendSyntax
         }
-        localLobby.addPlayer(player)
+        localLobby.addPlayerAsync(player)
         // Remove the player from the queue when they go to the lobby
         Messaging.outgoing.removeFromQueue(player)
     }

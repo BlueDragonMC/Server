@@ -2,6 +2,7 @@ package com.bluedragonmc.server.bootstrap.prod
 
 import com.bluedragonmc.server.CustomPlayer
 import com.bluedragonmc.server.GameRegistry
+import com.bluedragonmc.server.JoinPreparation
 import com.bluedragonmc.server.api.Environment
 import com.bluedragonmc.server.bootstrap.Bootstrap
 import com.bluedragonmc.server.logging.LogContext
@@ -107,11 +108,7 @@ object InitialInstanceRouter : Bootstrap(EnvType.PRODUCTION) {
                 GameRegistry.games.find { it.data.name.equals(Environment.defaultGameName, ignoreCase = true) }
             }
 
-            // Spawn the player in the game's spawning instance
-
-            val instance = game?.getModule<InstanceModule>()?.getSpawningInstance(event.player)
-            if (instance == null) {
-                // If the instance was not set or doesn't exist, disconnect the player.
+            if (game == null) {
                 LogContext.with(LogContext.player(event.player)) {
                     logger.warn("No instance found for ${event.player.username} to join!")
                 }
@@ -119,6 +116,20 @@ object InitialInstanceRouter : Bootstrap(EnvType.PRODUCTION) {
                 return@listenSuspend
             }
 
+            val preparedJoin = when (val preparation = game.prepareJoin(event.player)) {
+                is JoinPreparation.Rejected -> {
+                    LogContext.with(LogContext.player(event.player) + LogContext.game(game)) {
+                        logger.info("Rejected login for ${event.player.username} by game '${game.id}'.")
+                    }
+                    event.player.kick(preparation.message)
+                    return@listenSuspend
+                }
+                is JoinPreparation.Ready -> preparation
+            }
+
+            // Spawn the player in the game's spawning instance
+
+            val instance = game.getModule<InstanceModule>().getSpawningInstance(event.player)
             if (!instance.isRegistered) {
                 LogContext.with(LogContext.player(event.player)) {
                     logger.warn("Tried to send ${event.player.username} to an unregistered instance!")
@@ -160,7 +171,7 @@ object InitialInstanceRouter : Bootstrap(EnvType.PRODUCTION) {
                     player.kick(INSTANCE_NOT_REGISTERED)
                     return@addListener
                 }
-                currentGame.addPlayer(player, sendPlayer = false)
+                currentGame.addPlayerNow(preparedJoin, player, sendPlayer = false)
             }
             MinecraftServer.getGlobalEventHandler().addChild(spawnListenerNode)
 

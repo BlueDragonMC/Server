@@ -8,7 +8,9 @@ import com.bluedragonmc.server.module.*
 import com.bluedragonmc.server.module.minigame.win.WinModule
 import com.bluedragonmc.server.service.Messaging
 import com.bluedragonmc.server.utils.GameState
+import com.bluedragonmc.server.utils.TickDispatcher
 import com.bluedragonmc.server.utils.uuidV7
+import kotlinx.coroutines.CancellationException
 import net.minestom.server.adventure.audience.PacketGroupingAudience
 import net.minestom.server.entity.Player
 import net.minestom.server.event.Event
@@ -118,8 +120,65 @@ abstract class Game(val data: GameData) : ModuleHolder(), PacketGroupingAudience
 
     fun removeDisconnectedPlayers() = roster.removeDisconnected()
 
-    fun addPlayer(player: Player, sendPlayer: Boolean = true): CompletableFuture<Instance> =
-        roster.add(player, sendPlayer)
+    /** Returns whether [player] is allowed to join the game. */
+    suspend fun prepareJoin(player: Player): JoinPreparation {
+        val joinEvent = roster.checkJoin(player)
+        return if (joinEvent.isCancelled) {
+            JoinPreparation.Rejected(joinEvent.rejectionMessage)
+        } else {
+            JoinPreparation.Ready(this)
+        }
+    }
+
+    /** Adds [player] to the game. Must be called on the tick thread. */
+    fun addPlayerNow(
+        preparation: JoinPreparation.Ready,
+        player: Player,
+        sendPlayer: Boolean = true,
+    ): CompletableFuture<Instance> {
+        check(preparation.game === this) { "Join preparation belongs to a different game" }
+        return roster.add(player, sendPlayer)
+    }
+
+    /** Adds [player] to the game and optionally sends them to the instance. */
+    fun addPlayerAsync(player: Player, sendPlayer: Boolean = true): CompletableFuture<Instance> {
+        val result = CompletableFuture<Instance>()
+        TickDispatcher.launch {
+            val preparation = try {
+                prepareJoin(player)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                result.completeExceptionally(e)
+                return@launch
+            }
+
+            when (preparation) {
+                is JoinPreparation.Rejected -> {
+                    player.kick(preparation.message)
+                    result.completeExceptionally(CancellationException("Player was rejected by game join check"))
+                }
+                is JoinPreparation.Ready -> {
+                    if (!player.isOnline) {
+                        result.completeExceptionally(CancellationException("Player disconnected before joining game"))
+                        return@launch
+                    }
+                    try {
+                        addPlayerNow(preparation, player, sendPlayer).whenComplete { instance, throwable ->
+                            if (throwable != null) {
+                                result.completeExceptionally(throwable)
+                            } else {
+                                result.complete(instance)
+                            }
+                        }
+                    } catch (e: Throwable) {
+                        result.completeExceptionally(e)
+                    }
+                }
+            }
+        }
+        return result
+    }
 
     override fun getPlayers(): Collection<Player> = roster.players
 

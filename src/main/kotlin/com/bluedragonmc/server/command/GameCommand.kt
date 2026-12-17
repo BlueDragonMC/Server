@@ -8,11 +8,9 @@ import com.bluedragonmc.server.module.minigame.win.WinModule
 import com.bluedragonmc.server.utils.GameState
 import com.bluedragonmc.server.utils.buildComponent
 import com.bluedragonmc.server.utils.surroundWithSeparators
-import com.bluedragonmc.server.utils.withColor
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.Component.text
 import net.kyori.adventure.text.JoinConfiguration
-import net.kyori.adventure.text.event.HoverEvent
 import net.kyori.adventure.text.format.NamedTextColor
 import net.kyori.adventure.text.format.TextDecoration
 import net.kyori.adventure.title.Title
@@ -100,7 +98,7 @@ class GameCommand(name: String, usageString: String, vararg aliases: String?) : 
         val gameArgument by GameArgument
         syntax(gameArgument) {
             val game = get(gameArgument)
-            game.addPlayer(player, sendPlayer = true)
+            game.addPlayerAsync(player, sendPlayer = true)
         }
     }
 

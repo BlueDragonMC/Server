@@ -72,7 +72,7 @@ class TestQueue : Queue() {
                 Component.text(game.id)
             )
         )
-        game.addPlayer(player)
+        game.addPlayerAsync(player)
     }
 
     private var instanceStarting = false // only one instance is allowed to start per queue cycle
