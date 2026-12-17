@@ -23,7 +23,7 @@ class ActionBarModule(
     private val interval: Int = 2,
     private val separator: Component = Component.text(" | ", NamedTextColor.DARK_GRAY),
 ) : GameModule() {
-    override fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
+    override suspend fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
         eventNode.addListener(PlayerTickEvent::class.java) { event ->
             if (event.entity.aliveTicks % interval == 0L) {
                 val actionBar = collectActionBar(parent, event.player)

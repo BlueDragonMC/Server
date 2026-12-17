@@ -21,7 +21,7 @@ class NaturalRegenerationModule : GameModule() {
 
     private val combatStatus = hashMapOf<Player, Int>()
 
-    override fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
+    override suspend fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
         eventNode.addListener(OldCombatModule.PlayerAttackEvent::class.java) { event ->
             if (event.target !is Player) return@addListener
             combatStatus[event.attacker] = 0

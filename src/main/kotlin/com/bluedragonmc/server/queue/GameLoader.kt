@@ -81,7 +81,7 @@ object GameLoader {
         error("No 'game.properties' file found in path: ${jarPath.pathString}")
     }
 
-    fun createNewGame(data: GameData): Game {
+    suspend fun createNewGame(data: GameData): Game {
         val gameName = data.name
         GameModes.require(gameName, data.mode)
         val ctor = classes[gameName]?.kotlin?.primaryConstructor

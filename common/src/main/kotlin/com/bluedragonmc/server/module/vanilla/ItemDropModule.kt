@@ -68,7 +68,7 @@ class ItemDropModule(var dropBlocksOnBreak: Boolean = true, var dropAllOnDeath: 
 
     private lateinit var parent: ModuleHolder
 
-    override fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
+    override suspend fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
         this.parent = parent
         eventNode.addListener(ItemDropEvent::class.java) { event ->
             dropItemFromPlayer(event.itemStack, event.instance, event.player, false)

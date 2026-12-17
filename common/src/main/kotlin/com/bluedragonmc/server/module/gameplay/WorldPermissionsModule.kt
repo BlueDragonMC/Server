@@ -37,7 +37,7 @@ class WorldPermissionsModule(
     override val eventPriority: Int
         get() = -999 // Lower numbers run first; this module needs to have priority to cancel events early
 
-    override fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
+    override suspend fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
         eventNode.addListener(PlayerBlockBreakEvent::class.java) { event ->
             if (exceptions.contains(event.block)) return@addListener
             event.isCancelled = !allowBlockBreak

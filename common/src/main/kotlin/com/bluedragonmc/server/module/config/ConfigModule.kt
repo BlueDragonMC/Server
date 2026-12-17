@@ -7,6 +7,8 @@ import com.bluedragonmc.server.module.GameModule
 import com.bluedragonmc.server.module.config.serializer.*
 import com.bluedragonmc.server.module.minigame.KitsModule
 import com.bluedragonmc.server.service.Maps
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import net.kyori.adventure.text.Component
 import net.minestom.server.color.Color
 import net.minestom.server.coordinate.Point
@@ -55,10 +57,15 @@ class ConfigModule(private val configFileName: String? = null, private val mapSo
 
     private var cachedConfig: ConfigurationNode? = null
 
-    override fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
+    override suspend fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
         this.parent = parent
         resolvedMapSource = mapSource ?: data.mapSource
         initialized = true
+
+        val root = withContext(Dispatchers.IO) { buildConfig() }
+        synchronized(this) {
+            cachedConfig = root
+        }
     }
 
     /**
@@ -80,10 +87,7 @@ class ConfigModule(private val configFileName: String? = null, private val mapSo
         }
 
         synchronized(this) {
-            if (cachedConfig == null) {
-                cachedConfig = buildConfig()
-            }
-            return cachedConfig!!
+            return checkNotNull(cachedConfig) { "ConfigModule configuration was not loaded during initialization." }
         }
     }
 

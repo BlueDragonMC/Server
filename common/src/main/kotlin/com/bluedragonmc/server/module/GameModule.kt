@@ -35,7 +35,10 @@ abstract class GameModule : TaskScheduler {
         this.holder = holder
     }
 
-    abstract fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>)
+    /**
+     * Initializes this module. Runs on the tick thread.
+     */
+    abstract suspend fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>)
     open fun deinitialize() {}
 
     /**

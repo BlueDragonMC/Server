@@ -28,7 +28,7 @@ class OutgoingRPCHandlerStub : OutgoingRPCHandler {
 
     }
 
-    override fun onGameCreated(game: Game) {
+    override suspend fun onGameCreated(game: Game) {
 
     }
 

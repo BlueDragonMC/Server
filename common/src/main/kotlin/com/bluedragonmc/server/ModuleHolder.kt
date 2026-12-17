@@ -3,12 +3,13 @@ package com.bluedragonmc.server
 import com.bluedragonmc.server.module.GameModule
 import com.bluedragonmc.server.utils.TaskScheduler
 import com.bluedragonmc.server.utils.TaskScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import net.minestom.server.event.Event
 import net.minestom.server.event.EventFilter
 import net.minestom.server.event.EventNode
 import org.slf4j.LoggerFactory
 import java.util.concurrent.CopyOnWriteArrayList
-import java.util.function.Consumer
 import java.util.function.Predicate
 import kotlin.reflect.KClass
 
@@ -29,7 +30,13 @@ open class ModuleHolder : TaskScheduler {
         EventNode.all("module-holder")
     }
 
-    data class WaitingGameModule<T : GameModule>(val module: T, val filter: Predicate<Event>, val callback: Consumer<T>)
+    private data class WaitingGameModule<T : GameModule>(
+        val module: T,
+        val filter: Predicate<Event>,
+        val callback: suspend (T) -> Unit,
+    ) {
+        suspend fun addTo(holder: ModuleHolder) = holder.add(module, filter, callback)
+    }
 
     /**
      * A list of modules that have been added with the [use] method, but their dependencies have not yet been registered.
@@ -76,7 +83,8 @@ open class ModuleHolder : TaskScheduler {
     internal fun <T : GameModule> requireModule(type: KClass<T>): T =
         findModule(type) ?: error("No module found of type ${type.simpleName} on game $this.")
 
-    open fun <T : GameModule> register(module: T, filter: Predicate<Event>) {
+    open suspend fun <T : GameModule> register(module: T, filter: Predicate<Event>) {
+        currentCoroutineContext().ensureActive()
         module.attach(this)
         val node = EventNode.event(module::class.simpleName.orEmpty(), EventFilter.ALL, filter)
         node.priority = module.eventPriority
@@ -84,6 +92,7 @@ open class ModuleHolder : TaskScheduler {
         module.eventNode = node
         try {
             module.initialize(this, node)
+            currentCoroutineContext().ensureActive()
         } catch (e: Throwable) {
             try {
                 module.deinitialize()
@@ -128,10 +137,10 @@ open class ModuleHolder : TaskScheduler {
     fun callCancellable(event: Event, successCallback: Runnable) =
         rootEventNode.callCancellable(event, successCallback)
 
-    private fun <T : GameModule> add(
+    private suspend fun <T : GameModule> add(
         module: T,
         filter: Predicate<Event> = Predicate { true },
-        callback: Consumer<T> = Consumer { },
+        callback: suspend (T) -> Unit = { },
     ) {
         waiting.removeIf { it.module == module }
 
@@ -142,28 +151,29 @@ open class ModuleHolder : TaskScheduler {
         }
         for (softDependency in depsToRegister) {
             if (waiting.remove(softDependency)) {
-                add(softDependency.module, softDependency.filter, softDependency.callback as Consumer<GameModule>)
+                softDependency.addTo(this)
             }
         }
 
         logger.debug("Registering ${module::class.simpleName}")
         register(module, filter)
         modules.add(module)
-        callback.accept(module)
+        callback(module)
 
         // If registering this dependency allows others to register, process those now
-        for ((waitingModule, waitingFilter, waitingCallback) in ArrayList(waiting)) {
-            if (dependenciesMet(waitingModule, true)) {
-                logger.debug("${waitingModule::class.simpleName} is ready!")
-                use(waitingModule, waitingFilter, waitingCallback as Consumer<GameModule>)
+        for (waitingModule in ArrayList(waiting)) {
+            if (waiting.any { it.module == waitingModule.module } && dependenciesMet(waitingModule.module, true)) {
+                logger.debug("${waitingModule.module::class.simpleName} is ready!")
+                waiting.remove(waitingModule)
+                waitingModule.addTo(this)
             }
         }
     }
 
-    fun <T : GameModule> use(
+    suspend fun <T : GameModule> use(
         module: T,
         filter: Predicate<Event> = Predicate { true },
-        callback: Consumer<T> = Consumer { },
+        callback: suspend (T) -> Unit = { },
     ) {
         // Make sure this module isn't accidentally being added twice
         if (modules.contains(module)) {
@@ -183,14 +193,15 @@ open class ModuleHolder : TaskScheduler {
         }
     }
 
-    fun checkUnmetDependencies() {
+    suspend fun checkUnmetDependencies() {
 
         logger.debug("The following dependencies are still waiting: {}", waiting.map { it.module::class.simpleName })
 
-        for ((module, filter, callback) in ArrayList(waiting)) {
-            if (waiting.any { it.module == module } && dependenciesMet(module, includeSoftDeps = false)) {
-                logger.debug("Adding ${module::class.simpleName} without its soft dependencies")
-                add(module, filter, callback as Consumer<GameModule>)
+        for (waitingModule in ArrayList(waiting)) {
+            if (waiting.any { it.module == waitingModule.module } && dependenciesMet(waitingModule.module, includeSoftDeps = false)) {
+                logger.debug("Adding ${waitingModule.module::class.simpleName} without its soft dependencies")
+                waiting.remove(waitingModule)
+                waitingModule.addTo(this)
             }
         }
 

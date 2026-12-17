@@ -18,7 +18,7 @@ import java.util.*
 @DependsOn(PlayerListModule::class)
 class ScopedTabListModule : GameModule() {
 
-    override fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
+    override suspend fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
         eventNode.addListener(PlayerJoinGameEvent::class.java) { event -> onJoin(event.player) }
         eventNode.addListener(PlayerLeaveGameEvent::class.java) { event -> onLeave(event.player) }
         eventNode.addListener(PlayerPacketOutEvent::class.java, ::filterPacket)

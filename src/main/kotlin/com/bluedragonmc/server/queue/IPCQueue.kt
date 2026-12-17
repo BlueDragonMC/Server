@@ -42,7 +42,7 @@ object IPCQueue : Queue() {
 
     }
 
-    override fun createInstance(request: GsClient.CreateInstanceRequest): Game {
+    override suspend fun createInstance(request: GsClient.CreateInstanceRequest): Game {
         val start = System.nanoTime()
         val gameRequest = GameRequest.create(
             request.game,

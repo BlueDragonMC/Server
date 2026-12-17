@@ -24,7 +24,7 @@ import java.lang.ref.WeakReference
 class ScopedCommandModule : GameModule() {
     private lateinit var parent: ModuleHolder
 
-    override fun initialize(
+    override suspend fun initialize(
         parent: ModuleHolder,
         eventNode: EventNode<Event>
     ) {

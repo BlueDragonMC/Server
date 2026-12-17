@@ -28,7 +28,7 @@ open class GuiModule : GameModule() {
 
     internal val inventories = mutableMapOf<Byte, Menu>()
 
-    override fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
+    override suspend fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
         eventNode.addListener(InventoryCloseEvent::class.java) { event ->
             onInventoryClose(event.player, event.inventory.windowId)
         }

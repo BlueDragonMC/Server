@@ -68,7 +68,7 @@ class DoubleJumpModule(
             isOffCooldown(player) &&
             player.getTag(DOUBLE_JUMP_BLOCKERS_TAG)?.isNotEmpty() != true
 
-    override fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
+    override suspend fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
         eventNode.addListener(PlayerPacketOutEvent::class.java) { event ->
             if (event.packet is ChangeGameStatePacket && canDoubleJump(event.player)) {
                 event.player.isAllowFlying = true

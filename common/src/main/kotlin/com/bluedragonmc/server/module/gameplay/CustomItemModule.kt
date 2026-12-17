@@ -62,7 +62,7 @@ class CustomItemModule(vararg val items: CustomItem) : GameModule() {
     private val cooldownPlayers = mutableMapOf<CustomItem, MutableMap<Player, Long>>()
     private val eventNodes = mutableMapOf<CustomItem, EventNode<ItemEvent>>()
 
-    override fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
+    override suspend fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
         this.parent = parent
         items.forEach { registerItem(it) }
 

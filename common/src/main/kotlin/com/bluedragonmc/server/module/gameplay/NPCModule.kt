@@ -42,7 +42,7 @@ class NPCModule : GameModule() {
 
     private lateinit var parent: ModuleHolder
     private val npcList: MutableList<NPC> = mutableListOf()
-    override fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
+    override suspend fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
         this.parent = parent
         eventNode.addListener(PlayerEntityInteractEvent::class.java) { event ->
             if (System.currentTimeMillis() - (event.player as CustomPlayer).lastNPCInteractionTime > 1_000) {

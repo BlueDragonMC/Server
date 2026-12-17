@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test
 import java.lang.ref.WeakReference
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlinx.coroutines.runBlocking
 
 @EnvTest
 class GameGarbageCollectionTest {
@@ -27,7 +28,7 @@ class GameGarbageCollectionTest {
             GameModeId.DEFAULT,
         )
     ) {
-        override fun initialize() {}
+        override suspend fun initialize() {}
     }
 
     @BeforeEach
@@ -39,7 +40,7 @@ class GameGarbageCollectionTest {
     @Test
     fun `Ending a game detaches its event node from the global event handler`(env: Env) {
         val game = TestGame()
-        game.init()
+        runBlocking { game.init() }
 
         assertTrue(
             env.process().eventHandler().children.any { it.name == nodeName(game) },
@@ -58,8 +59,8 @@ class GameGarbageCollectionTest {
     @Suppress("UNUSED_PARAMETER")
     fun `Ended games can be garbage collected`(env: Env) {
         var game: TestGame? = TestGame()
-        game!!.init()
-        game.endGame(queueAllPlayers = false)
+        runBlocking { game!!.init() }
+        game!!.endGame(queueAllPlayers = false)
 
         val reference = WeakReference(game)
         game = null
@@ -70,11 +71,11 @@ class GameGarbageCollectionTest {
     @Test
     fun `Games with finished tasks can be garbage collected after being removed from the registry`(env: Env) {
         var game: TestGame? = TestGame()
-        requireNotNull(game).init()
+        runBlocking { requireNotNull(game).init() }
 
         // The task body references the game, so a task retained by the scheduler or a task
         // scope after it has finished would keep the game from being collected.
-        val task = game.buildTask { game?.id }.schedule()
+        val task = game!!.buildTask { game?.id }.schedule()
         env.tick()
 
         assertFalse(task.isAlive, "The one-shot task should have finished after one tick")

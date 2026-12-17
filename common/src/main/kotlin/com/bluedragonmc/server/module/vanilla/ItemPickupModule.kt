@@ -14,7 +14,7 @@ import net.minestom.server.event.item.PickupItemEvent
  * [See Documentation](https://developer.bluedragonmc.com/modules/itempickupmodule/)
  */
 class ItemPickupModule : GameModule() {
-    override fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
+    override suspend fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
         eventNode.addListener(PickupItemEvent::class.java) { event ->
             val entity = event.entity
             if (entity !is Player) return@addListener

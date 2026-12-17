@@ -27,6 +27,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlinx.coroutines.runBlocking
 
 @EnvTest
 class GameInitializationFailureTest {
@@ -35,7 +36,7 @@ class GameInitializationFailureTest {
         lateinit var instance: InstanceContainer
         var deinitialized = false
 
-        override fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
+        override suspend fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
             instance = MinecraftServer.getInstanceManager().createInstanceContainer()
         }
 
@@ -52,7 +53,7 @@ class GameInitializationFailureTest {
     private class FailingModule : GameModule() {
         var deinitialized = false
 
-        override fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
+        override suspend fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
             error("This module always fails to initialize")
         }
 
@@ -71,7 +72,7 @@ class GameInitializationFailureTest {
         val instanceModule = TestInstanceModule()
         val failingModule = FailingModule()
 
-        override fun initialize() {
+        override suspend fun initialize() {
             use(instanceModule)
             use(failingModule)
         }
@@ -86,7 +87,7 @@ class GameInitializationFailureTest {
     ) {
         val instanceModule = TestInstanceModule()
 
-        override fun initialize() {
+        override suspend fun initialize() {
             use(instanceModule)
             error("The game fails after registering its instance")
         }
@@ -100,52 +101,60 @@ class GameInitializationFailureTest {
 
     @Test
     fun `A module that fails to initialize is removed`(env: Env) {
-        val game = FailingGame()
+        runBlocking {
+            val game = FailingGame()
 
-        assertFailsWith<IllegalStateException> { game.init() }
-        repeat(2) { env.tick() }
+            assertFailsWith<IllegalStateException> { game.init() }
+            repeat(2) { env.tick() }
 
-        assertTrue(game.failingModule.deinitialized, "The failed module should be deinitialized")
-        assertFalse(GameRegistry.games.any { it === game }, "A failed game must not stay in the registry")
-        assertTrue(game.rootEventNode.children.isEmpty(), "Failed module event nodes should be removed")
-        assertFalse(
-            env.process().instance().instances.contains(game.instanceModule.instance),
-            "Instances owned by a failed game should be unregistered",
-        )
-        assertTrue(game.instanceModule.deinitialized, "Modules registered before the failure should be deinitialized")
+            assertTrue(game.failingModule.deinitialized, "The failed module should be deinitialized")
+            assertFalse(GameRegistry.games.any { it === game }, "A failed game must not stay in the registry")
+            assertTrue(game.rootEventNode.children.isEmpty(), "Failed module event nodes should be removed")
+            assertFalse(
+                env.process().instance().instances.contains(game.instanceModule.instance),
+                "Instances owned by a failed game should be unregistered",
+            )
+            assertTrue(game.instanceModule.deinitialized, "Modules registered before the failure should be deinitialized")
+        }
     }
 
     @Test
     fun `A game that fails after registering an instance is removed`(env: Env) {
-        val game = FailingAfterRegisteringInstanceGame()
+        runBlocking {
+            val game = FailingAfterRegisteringInstanceGame()
 
-        assertFailsWith<IllegalStateException> { game.init() }
-        repeat(2) { env.tick() }
+            assertFailsWith<IllegalStateException> { game.init() }
+            repeat(2) { env.tick() }
 
-        assertFalse(GameRegistry.games.any { it === game }, "A failed game must not stay in the registry")
-        assertTrue(game.rootEventNode.children.isEmpty(), "Module event nodes should be removed")
-        assertTrue(game.instanceModule.deinitialized, "Registered modules should be deinitialized")
-        assertFalse(
-            env.process().instance().instances.contains(game.instanceModule.instance),
-            "Instances owned by a failed game should be unregistered",
-        )
+            assertFalse(GameRegistry.games.any { it === game }, "A failed game must not stay in the registry")
+            assertTrue(game.rootEventNode.children.isEmpty(), "Module event nodes should be removed")
+            assertTrue(game.instanceModule.deinitialized, "Registered modules should be deinitialized")
+            assertFalse(
+                env.process().instance().instances.contains(game.instanceModule.instance),
+                "Instances owned by a failed game should be unregistered",
+            )
+        }
     }
 
     @Test
     @Suppress("UNUSED_PARAMETER")
     fun `The original initialization failure is rethrown`(env: Env) {
-        val game = FailingAfterRegisteringInstanceGame()
+        runBlocking {
+            val game = FailingAfterRegisteringInstanceGame()
 
-        val error = assertFailsWith<IllegalStateException> { game.init() }
+            val error = assertFailsWith<IllegalStateException> { game.init() }
 
-        assertEquals("The game fails after registering its instance", error.message)
+            assertEquals("The game fails after registering its instance", error.message)
+        }
     }
 
     @Test
     fun `Failed games can be garbage collected`(env: Env) {
         var game: FailingAfterRegisteringInstanceGame? = FailingAfterRegisteringInstanceGame()
 
-        assertFailsWith<IllegalStateException> { game?.init() }
+        runBlocking {
+            assertFailsWith<IllegalStateException> { game?.init() }
+        }
         repeat(2) { env.tick() }
 
         val reference = WeakReference(game)

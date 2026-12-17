@@ -48,7 +48,7 @@ class VoteStartModule(
 
     private lateinit var parent: ModuleHolder
 
-    override fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
+    override suspend fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
         this.parent = parent
         eventNode.addListener(PlayerJoinGameEvent::class.java) { event ->
             fill(event.player, voteStartItem)

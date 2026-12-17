@@ -43,7 +43,7 @@ class TeamModule(
     private lateinit var parent: ModuleHolder
     private val _teams = mutableListOf<Team>()
     val teams: Collection<Team> = _teams
-    override fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
+    override suspend fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
         this.parent = parent
         eventNode.addListener(GameStartEvent::class.java) {
             // Auto team system

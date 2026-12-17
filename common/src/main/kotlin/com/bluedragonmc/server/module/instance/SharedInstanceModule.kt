@@ -31,7 +31,7 @@ class SharedInstanceModule : InstanceModule() {
         return setOf(instanceContainer)
     }
 
-    override fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
+    override suspend fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
         instanceContainer = getModule<MapProviderModule>().instanceContainer
         if (!instanceContainer.isRegistered) {
             MinecraftServer.getInstanceManager().registerInstance(instanceContainer)

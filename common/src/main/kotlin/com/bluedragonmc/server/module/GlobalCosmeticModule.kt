@@ -13,7 +13,7 @@ class GlobalCosmeticModule : GameModule() {
 
     private lateinit var cosmetics: CosmeticsModule
 
-    override fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
+    override suspend fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
         cosmetics = getModule<CosmeticsModule>()
     }
 

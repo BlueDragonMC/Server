@@ -18,7 +18,7 @@ import net.minestom.server.event.player.PlayerDeathEvent
 @DependsOn(GameStateModule::class)
 class CustomDeathMessageModule : GameModule() {
 
-    override fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
+    override suspend fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
         eventNode.addListener(PlayerDeathEvent::class.java) { event ->
             if (state != GameState.INGAME) {
                 event.chatMessage = null

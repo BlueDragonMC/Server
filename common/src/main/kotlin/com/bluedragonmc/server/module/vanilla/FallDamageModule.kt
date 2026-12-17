@@ -116,7 +116,7 @@ class FallDamageModule : GameModule() {
         }
     }
 
-    override fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
+    override suspend fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
         eventNode.addListener(PlayerTickEvent::class.java) { event ->
             val player = event.player
             val block = event.instance.getBlock(player.position)

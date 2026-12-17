@@ -25,5 +25,5 @@ class GameInfoModule(private val game: Game) : GameModule() {
     val maxPlayers: Int
         get() = game.maxPlayers
 
-    override fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {}
+    override suspend fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {}
 }

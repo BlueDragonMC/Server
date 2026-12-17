@@ -21,7 +21,7 @@ import net.minestom.server.event.player.PlayerRespawnEvent
  * [See Documentation](https://developer.bluedragonmc.com/modules/instantrespawnmodule/)
  */
 class InstantRespawnModule : GameModule() {
-    override fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
+    override suspend fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
         eventNode.addListener(EntityDamageEvent::class.java) { event ->
             if (event.entity is Player && event.damage.amount >= (event.entity.health + (event.entity as Player).additionalHearts)) {
                 event.damage.amount = 0.0f

@@ -70,7 +70,7 @@ class WinModule(
     private var survivalCheckScheduled = false
     private var thresholdCheckScheduled = false
 
-    override fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
+    override suspend fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
         this.parent = parent
         eventNode.addListener(SpectatorModule.StartSpectatingEvent::class.java) { event ->
             if (winCondition != WinCondition.LAST_PLAYER_ALIVE && winCondition != WinCondition.LAST_TEAM_ALIVE) return@addListener

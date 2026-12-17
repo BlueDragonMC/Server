@@ -23,7 +23,7 @@ import java.time.Duration
 @DependsOn(SpectatorModule::class)
 @SoftDependsOn(PlayerResetModule::class)
 class TimedRespawnModule(private val seconds: Int = 5) : GameModule() {
-    override fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
+    override suspend fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
         eventNode.addListener(PlayerDeathEvent::class.java) { event ->
             buildTask {
                 if (getModule<SpectatorModule>().isSpectating(event.player)) return@buildTask

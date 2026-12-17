@@ -54,7 +54,7 @@ class ScopedTabListTest {
         lateinit var instanceA: Instance
         lateinit var instanceB: Instance
 
-        override fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
+        override suspend fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
             instanceA = env.createFlatInstance()
             instanceB = env.createFlatInstance()
         }
@@ -69,7 +69,7 @@ class ScopedTabListTest {
         lateinit var instanceA: Instance
         lateinit var instanceB: Instance
 
-        override fun initialize() {
+        override suspend fun initialize() {
             val instanceModule = TestInstanceModule(env)
             use(instanceModule)
             instanceA = instanceModule.instanceA
@@ -149,7 +149,7 @@ class ScopedTabListTest {
         return TestClient(player, connection)
     }
 
-    private fun createGame(env: Env) = TestGame(env).apply { init() }
+    private suspend fun createGame(env: Env) = TestGame(env).apply { init() }
 
     private fun Game.joinForTest(player: Player) {
         val preparation = runBlocking { prepareJoin(player) } as JoinPreparation.Ready
@@ -158,175 +158,189 @@ class ScopedTabListTest {
 
     @Test
     fun `Players in different games cannot see each other`(env: Env) {
-        val gameOne = createGame(env)
-        val gameTwo = createGame(env)
+        runBlocking {
+            val gameOne = createGame(env)
+            val gameTwo = createGame(env)
 
-        val alice = connect(env, gameOne.instanceA)
-        gameOne.joinForTest(alice.player)
-        val bob = connect(env, gameTwo.instanceA)
-        gameTwo.joinForTest(bob.player)
+            val alice = connect(env, gameOne.instanceA)
+            gameOne.joinForTest(alice.player)
+            val bob = connect(env, gameTwo.instanceA)
+            gameTwo.joinForTest(bob.player)
 
-        alice.connection.clear()
-        bob.connection.clear()
+            alice.connection.clear()
+            bob.connection.clear()
 
-        // A display name update is broadcast to every online player by Minestom. Alice must not receive Bob's.
-        bob.player.setDisplayName(Component.text("Bob the Builder"))
+            // A display name update is broadcast to every online player by Minestom. Alice must not receive Bob's.
+            bob.player.setDisplayName(Component.text("Bob the Builder"))
 
-        assertTrue(
-            alice.connection.tabListUpdatesMentioning(bob.player.uuid).isEmpty(),
-            "A player must not receive tab list updates for a player in another game",
-        )
-        assertTrue(
-            bob.connection.tabListUpdatesMentioning(bob.player.uuid).isNotEmpty(),
-            "A player must still receive their own tab list updates",
-        )
+            assertTrue(
+                alice.connection.tabListUpdatesMentioning(bob.player.uuid).isEmpty(),
+                "A player must not receive tab list updates for a player in another game",
+            )
+            assertTrue(
+                bob.connection.tabListUpdatesMentioning(bob.player.uuid).isNotEmpty(),
+                "A player must still receive their own tab list updates",
+            )
 
-        gameOne.endGame(queueAllPlayers = false)
-        gameTwo.endGame(queueAllPlayers = false)
+            gameOne.endGame(queueAllPlayers = false)
+            gameTwo.endGame(queueAllPlayers = false)
+        }
     }
 
     @Test
     fun `Players in the same game but different instances can see each other`(env: Env) {
-        val game = createGame(env)
+        runBlocking {
+            val game = createGame(env)
 
-        val alice = connect(env, game.instanceA)
-        game.joinForTest(alice.player)
+            val alice = connect(env, game.instanceA)
+            game.joinForTest(alice.player)
 
-        val bob = connect(env, game.instanceB)
-        game.joinForTest(bob.player)
+            val bob = connect(env, game.instanceB)
+            game.joinForTest(bob.player)
 
-        assertTrue(
-            alice.connection.tabListUpdatesMentioning(bob.player.uuid).isNotEmpty(),
-            "Alice should receive Bob's tab list entry even though they are in different instances",
-        )
-        assertTrue(
-            bob.connection.tabListUpdatesMentioning(alice.player.uuid).isNotEmpty(),
-            "Bob should receive Alice's tab list entry even though they are in different instances",
-        )
+            assertTrue(
+                alice.connection.tabListUpdatesMentioning(bob.player.uuid).isNotEmpty(),
+                "Alice should receive Bob's tab list entry even though they are in different instances",
+            )
+            assertTrue(
+                bob.connection.tabListUpdatesMentioning(alice.player.uuid).isNotEmpty(),
+                "Bob should receive Alice's tab list entry even though they are in different instances",
+            )
 
-        game.endGame(queueAllPlayers = false)
+            game.endGame(queueAllPlayers = false)
+        }
     }
 
     @Test
     fun `Joining a game sends the game's members to the joining player`(env: Env) {
-        val game = createGame(env)
+        runBlocking {
+            val game = createGame(env)
 
-        val alice = connect(env, game.instanceA)
-        game.joinForTest(alice.player)
+            val alice = connect(env, game.instanceA)
+            game.joinForTest(alice.player)
 
-        val bob = connect(env, game.instanceA)
-        game.joinForTest(bob.player)
+            val bob = connect(env, game.instanceA)
+            game.joinForTest(bob.player)
 
-        assertTrue(
-            bob.connection.tabListUpdatesMentioning(alice.player.uuid).isNotEmpty(),
-            "The joining player should be shown every existing member of the game",
-        )
+            assertTrue(
+                bob.connection.tabListUpdatesMentioning(alice.player.uuid).isNotEmpty(),
+                "The joining player should be shown every existing member of the game",
+            )
 
-        game.endGame(queueAllPlayers = false)
+            game.endGame(queueAllPlayers = false)
+        }
     }
 
     @Test
     fun `A player joining a game is not leaked to players in other games`(env: Env) {
-        val gameOne = createGame(env)
-        val gameTwo = createGame(env)
+        runBlocking {
+            val gameOne = createGame(env)
+            val gameTwo = createGame(env)
 
-        val alice = connect(env, gameOne.instanceA)
-        gameOne.joinForTest(alice.player)
-        alice.connection.clear()
+            val alice = connect(env, gameOne.instanceA)
+            gameOne.joinForTest(alice.player)
+            alice.connection.clear()
 
-        // Connecting Bob broadcasts his tab list entry to every online player. Alice is in a different game,
-        // so she must neither receive the add nor a follow-up removal (i.e. she must never see Bob at all).
-        val bob = connect(env, gameTwo.instanceA)
-        gameTwo.joinForTest(bob.player)
+            // Connecting Bob broadcasts his tab list entry to every online player. Alice is in a different game,
+            // so she must neither receive the add nor a follow-up removal (i.e. she must never see Bob at all).
+            val bob = connect(env, gameTwo.instanceA)
+            gameTwo.joinForTest(bob.player)
 
-        assertTrue(
-            alice.connection.tabListUpdatesMentioning(bob.player.uuid).isEmpty(),
-            "Alice must not receive Bob's tab list entry when he joins another game",
-        )
+            assertTrue(
+                alice.connection.tabListUpdatesMentioning(bob.player.uuid).isEmpty(),
+                "Alice must not receive Bob's tab list entry when he joins another game",
+            )
 
-        gameOne.endGame(queueAllPlayers = false)
-        gameTwo.endGame(queueAllPlayers = false)
+            gameOne.endGame(queueAllPlayers = false)
+            gameTwo.endGame(queueAllPlayers = false)
+        }
     }
 
     @Test
     fun `Leaving a game removes the player from the remaining members`(env: Env) {
-        val gameOne = createGame(env)
-        val gameTwo = createGame(env)
+        runBlocking {
+            val gameOne = createGame(env)
+            val gameTwo = createGame(env)
 
-        val alice = connect(env, gameOne.instanceA)
-        gameOne.joinForTest(alice.player)
-        val bob = connect(env, gameOne.instanceA)
-        gameOne.joinForTest(bob.player)
+            val alice = connect(env, gameOne.instanceA)
+            gameOne.joinForTest(alice.player)
+            val bob = connect(env, gameOne.instanceA)
+            gameOne.joinForTest(bob.player)
 
-        alice.connection.clear()
-        bob.connection.clear()
+            alice.connection.clear()
+            bob.connection.clear()
 
-        // Moving Bob to another game removes him from game one.
-        gameTwo.joinForTest(bob.player)
+            // Moving Bob to another game removes him from game one.
+            gameTwo.joinForTest(bob.player)
 
-        assertTrue(
-            alice.connection.tabListRemovalsMentioning(bob.player.uuid).isNotEmpty(),
-            "Remaining members should receive a removal for a player who left the game",
-        )
-        assertTrue(
-            bob.connection.tabListRemovalsMentioning(alice.player.uuid).isNotEmpty(),
-            "The leaving player should have the old game's members removed from their tab list",
-        )
+            assertTrue(
+                alice.connection.tabListRemovalsMentioning(bob.player.uuid).isNotEmpty(),
+                "Remaining members should receive a removal for a player who left the game",
+            )
+            assertTrue(
+                bob.connection.tabListRemovalsMentioning(alice.player.uuid).isNotEmpty(),
+                "The leaving player should have the old game's members removed from their tab list",
+            )
 
-        gameOne.endGame(queueAllPlayers = false)
-        gameTwo.endGame(queueAllPlayers = false)
+            gameOne.endGame(queueAllPlayers = false)
+            gameTwo.endGame(queueAllPlayers = false)
+        }
     }
 
     @Test
     fun `Updates are shared between members of the same game`(env: Env) {
-        val gameOne = createGame(env)
-        val gameTwo = createGame(env)
+        runBlocking {
+            val gameOne = createGame(env)
+            val gameTwo = createGame(env)
 
-        val alice = connect(env, gameOne.instanceA)
-        gameOne.joinForTest(alice.player)
-        val bob = connect(env, gameOne.instanceA)
-        gameOne.joinForTest(bob.player)
-        val carol = connect(env, gameTwo.instanceA)
-        gameTwo.joinForTest(carol.player)
+            val alice = connect(env, gameOne.instanceA)
+            gameOne.joinForTest(alice.player)
+            val bob = connect(env, gameOne.instanceA)
+            gameOne.joinForTest(bob.player)
+            val carol = connect(env, gameTwo.instanceA)
+            gameTwo.joinForTest(carol.player)
 
-        alice.connection.clear()
-        bob.connection.clear()
-        carol.connection.clear()
+            alice.connection.clear()
+            bob.connection.clear()
+            carol.connection.clear()
 
-        // Bob (game one) changes his game mode. Only game one members should see it.
-        bob.player.gameMode = GameMode.CREATIVE
+            // Bob (game one) changes his game mode. Only game one members should see it.
+            bob.player.gameMode = GameMode.CREATIVE
 
-        assertTrue(
-            alice.connection.tabListUpdatesMentioning(bob.player.uuid).isNotEmpty(),
-            "Members of the same game should receive each other's tab list updates",
-        )
-        assertTrue(
-            carol.connection.tabListUpdatesMentioning(bob.player.uuid).isEmpty(),
-            "Players in another game must not receive tab list updates for Bob",
-        )
+            assertTrue(
+                alice.connection.tabListUpdatesMentioning(bob.player.uuid).isNotEmpty(),
+                "Members of the same game should receive each other's tab list updates",
+            )
+            assertTrue(
+                carol.connection.tabListUpdatesMentioning(bob.player.uuid).isEmpty(),
+                "Players in another game must not receive tab list updates for Bob",
+            )
 
-        gameOne.endGame(queueAllPlayers = false)
-        gameTwo.endGame(queueAllPlayers = false)
+            gameOne.endGame(queueAllPlayers = false)
+            gameTwo.endGame(queueAllPlayers = false)
+        }
     }
 
     @Test
     fun `NPC tab list entries are not filtered out`(env: Env) {
-        val game = createGame(env)
-        game.use(NPCModule())
+        runBlocking {
+            val game = createGame(env)
+            game.use(NPCModule())
 
-        val alice = connect(env, game.instanceA)
-        game.joinForTest(alice.player)
-        alice.connection.clear()
+            val alice = connect(env, game.instanceA)
+            game.joinForTest(alice.player)
+            alice.connection.clear()
 
-        // NPCs are entities, not players, but they use a player-model tab list entry to show their skin. That entry
-        // must not be mistaken for a player from another game and cancelled.
-        val npc = game.getModule<NPCModule>().addNPC(instance = game.instanceA, position = Pos(0.5, 42.0, 0.5))
+            // NPCs are entities, not players, but they use a player-model tab list entry to show their skin. That entry
+            // must not be mistaken for a player from another game and cancelled.
+            val npc = game.getModule<NPCModule>().addNPC(instance = game.instanceA, position = Pos(0.5, 42.0, 0.5))
 
-        assertTrue(
-            alice.connection.tabListUpdatesMentioning(npc.uuid).isNotEmpty(),
-            "An NPC's tab list entry must reach players even though it is not a real player in the game",
-        )
+            assertTrue(
+                alice.connection.tabListUpdatesMentioning(npc.uuid).isNotEmpty(),
+                "An NPC's tab list entry must reach players even though it is not a real player in the game",
+            )
 
-        game.endGame(queueAllPlayers = false)
+            game.endGame(queueAllPlayers = false)
+        }
     }
 }

@@ -22,7 +22,7 @@ import net.minestom.server.event.player.PlayerSpawnEvent
 @SoftDependsOn(ConfigModule::class, TeamModule::class)
 class SpawnpointModule(val spawnpointProvider: SpawnpointProvider) : GameModule() {
 
-    override fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
+    override suspend fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
         if (spawnpointProvider is TeamConfigSpawnpointProvider && !parent.hasModule<TeamModule>()) {
             error("Team module not present! TeamDatabaseSpawnpointProvider cannot determine players' teams.")
         }

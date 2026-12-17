@@ -19,5 +19,5 @@ class GameStateModule(private val lifecycle: GameLifecycle) : GameModule() {
 
     fun endGameLater(delay: Duration = Duration.ZERO) = lifecycle.endLater(delay)
 
-    override fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {}
+    override suspend fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {}
 }

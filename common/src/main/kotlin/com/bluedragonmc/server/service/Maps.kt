@@ -46,8 +46,7 @@ object Maps {
         /**
          * The map's root configuration node. By convention, map-specific entries are under the "world" node.
          */
-        val config: ConfigurationNode
-            get() = parse(ConfigModule.SERIALIZATION_OPTIONS)
+        val config: ConfigurationNode by lazy { parse(ConfigModule.SERIALIZATION_OPTIONS) }
 
         val games: List<GameEntry> by lazy {
             val entries = config.node("world", "games").getList(GameEntry::class.java)!!

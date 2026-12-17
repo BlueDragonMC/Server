@@ -38,7 +38,7 @@ class MapProviderModule(
     lateinit var instanceContainer: InstanceContainer
         private set
 
-    override fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
+    override suspend fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
         // If this world has already been loaded, use its existing InstanceContainer
         if (loadedMaps.containsKey(mapSource.id)) {
             instanceContainer = loadedMaps[mapSource.id]!!

@@ -17,7 +17,7 @@ import net.minestom.server.event.player.PlayerMoveEvent
  * @property respawnMode True if the player should just be respawned instead of being killed.
  */
 class VoidDeathModule(private val threshold: Double, private val respawnMode: Boolean = false) : GameModule() {
-    override fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
+    override suspend fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
         eventNode.addListener(PlayerMoveEvent::class.java) { event ->
             if (event.player.position.y < threshold && !event.player.isDead) {
                 if (respawnMode) {

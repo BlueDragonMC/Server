@@ -18,7 +18,7 @@ import net.minestom.server.event.trait.PlayerEvent
  */
 class MapZonesModule : GameModule() {
     private val zones = mutableListOf<MapZone>()
-    override fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
+    override suspend fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
         eventNode.addListener(PlayerMoveEvent::class.java) { event ->
             zones.forEach { zone ->
                 val oldPosInZone = zone.checkInZone(event.player.position)

@@ -60,7 +60,7 @@ class ChestLootModule(private val lootProvider: ChestLootProvider) : GameModule(
         }
     }
 
-    override fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
+    override suspend fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
         eventNode.addListener(ChestPopulateEvent::class.java) { event ->
             lootProvider.getLoot(event.position).forEachIndexed { index, itemStack ->
                 event.menu.setItemStack(event.player, index, itemStack)

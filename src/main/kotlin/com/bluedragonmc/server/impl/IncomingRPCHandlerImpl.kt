@@ -7,11 +7,12 @@ import com.bluedragonmc.server.api.IncomingRPCHandler
 import com.bluedragonmc.server.bootstrap.Jukebox
 import com.bluedragonmc.server.bootstrap.prod.ServerLifecycle
 import com.bluedragonmc.server.logging.LogContext
+import com.bluedragonmc.server.utils.TickDispatcher
 import com.bluedragonmc.server.utils.miniMessage
 import com.github.benmanes.caffeine.cache.Caffeine
 import com.google.protobuf.Empty
 import io.grpc.ServerBuilder
-import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 import net.kyori.adventure.key.Key
 import net.kyori.adventure.sound.Sound
 import net.kyori.adventure.sound.SoundStop
@@ -20,21 +21,6 @@ import org.slf4j.LoggerFactory
 import java.util.*
 import java.time.Duration
 import java.util.concurrent.TimeUnit
-import kotlin.coroutines.resume
-
-/**
- * Runs [block] on the next server tick and suspends the calling coroutine until it completes.
- */
-private suspend fun <T> onTick(block: () -> T): T =
-    suspendCancellableCoroutine { cont ->
-        MinecraftServer.getSchedulerManager().scheduleNextTick {
-            try {
-                cont.resume(block())
-            } catch (e: Throwable) {
-                cont.resumeWith(Result.failure(e))
-            }
-        }
-    }
 
 class IncomingRPCHandlerImpl(serverPort: Int) : IncomingRPCHandler {
 
@@ -110,7 +96,7 @@ class IncomingRPCHandlerImpl(serverPort: Int) : IncomingRPCHandler {
             }
 
             val game = runCatching {
-                onTick { Environment.queue.createInstance(request) }
+                withContext(TickDispatcher) { Environment.queue.createInstance(request) }
             }.onFailure {
                 LogContext.with(
                     LogContext.fields(
@@ -186,7 +172,7 @@ class IncomingRPCHandlerImpl(serverPort: Int) : IncomingRPCHandler {
         }
 
         override suspend fun endGame(request: GsClient.EndGameRequest): Empty {
-            onTick {
+            withContext(TickDispatcher) {
                 val game = GameRegistry.findGame(request.gameId)
                 game?.endGame(request.queuePlayersForLobby)
             }
@@ -206,7 +192,7 @@ class IncomingRPCHandlerImpl(serverPort: Int) : IncomingRPCHandler {
                 return sendPlayerResponse { playerFound = false }
             }
 
-            onTick { Environment.queue.sendPlayer(request) }
+            withContext(TickDispatcher) { Environment.queue.sendPlayer(request) }
             return sendPlayerResponse {
                 successes += PlayerHolderOuterClass.SendPlayerResponse.SuccessFlags.SET_INSTANCE
             }
@@ -227,7 +213,7 @@ class IncomingRPCHandlerImpl(serverPort: Int) : IncomingRPCHandler {
 
     class JukeboxService : JukeboxGrpcKt.JukeboxCoroutineImplBase() {
         override suspend fun setSongQueue(request: JukeboxOuterClass.SetSongQueueRequest): Empty {
-            onTick {
+            withContext(TickDispatcher) {
                 val player = MinecraftServer.getConnectionManager()
                     .getOnlinePlayerByUuid(UUID.fromString(request.playerUuid))
                 if (player != null) {

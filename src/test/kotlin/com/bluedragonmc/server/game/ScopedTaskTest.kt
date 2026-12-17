@@ -34,7 +34,7 @@ class ScopedTaskTest {
     private class CounterModule : GameModule() {
         var runs = 0
 
-        override fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
+        override suspend fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
             buildTask { runs++ }.repeat(TaskSchedule.tick(1)).schedule()
         }
     }
@@ -48,7 +48,7 @@ class ScopedTaskTest {
     ) {
         val counter = CounterModule()
 
-        override fun initialize() {
+        override suspend fun initialize() {
             use(counter)
         }
     }
@@ -61,111 +61,123 @@ class ScopedTaskTest {
 
     @Test
     fun `Module tasks stop when the module is unregistered`(env: Env) {
-        val game = TestGame()
-        game.init()
+        runBlocking {
+            val game = TestGame()
+            game.init()
 
-        env.tick()
-        env.tick()
-        env.tick()
-        assertTrue(game.counter.runs > 0, "The module's task should run while the module is registered")
+            env.tick()
+            env.tick()
+            env.tick()
+            assertTrue(game.counter.runs > 0, "The module's task should run while the module is registered")
 
-        val runsBeforeUnregister = game.counter.runs
-        game.unregister(game.counter)
+            val runsBeforeUnregister = game.counter.runs
+            game.unregister(game.counter)
 
-        env.tick()
-        env.tick()
-        env.tick()
-        assertEquals(
-            runsBeforeUnregister,
-            game.counter.runs,
-            "The module's task should not run after the module is unregistered",
-        )
+            env.tick()
+            env.tick()
+            env.tick()
+            assertEquals(
+                runsBeforeUnregister,
+                game.counter.runs,
+                "The module's task should not run after the module is unregistered",
+            )
+        }
     }
 
     @Test
     fun `Game tasks stop when the game ends`(env: Env) {
-        val game = TestGame()
-        game.init()
+        runBlocking {
+            val game = TestGame()
+            game.init()
 
-        var runs = 0
-        game.buildTask { runs++ }.repeat(TaskSchedule.tick(1)).schedule()
+            var runs = 0
+            game.buildTask { runs++ }.repeat(TaskSchedule.tick(1)).schedule()
 
-        env.tick()
-        env.tick()
-        assertTrue(runs > 0, "The game's task should run while the game is active")
+            env.tick()
+            env.tick()
+            assertTrue(runs > 0, "The game's task should run while the game is active")
 
-        val runsBeforeEnd = runs
-        game.endGame(queueAllPlayers = false)
+            val runsBeforeEnd = runs
+            game.endGame(queueAllPlayers = false)
 
-        env.tick()
-        env.tick()
-        env.tick()
-        assertEquals(runsBeforeEnd, runs, "The game's task should not run after the game ends")
+            env.tick()
+            env.tick()
+            env.tick()
+            assertEquals(runsBeforeEnd, runs, "The game's task should not run after the game ends")
+        }
     }
 
     @Test
     fun `Tasks scheduled on a cancelled scope are cancelled immediately`(env: Env) {
-        val game = TestGame()
-        game.init()
+        runBlocking {
+            val game = TestGame()
+            game.init()
 
-        var runs = 0
-        game.endGame(queueAllPlayers = false)
+            var runs = 0
+            game.endGame(queueAllPlayers = false)
 
-        // The TaskScope is cancelled when the game ends. Try to schedule a new task after the scope is cancelled:
-        val task = game.counter.taskScope.scheduleNextTick { runs++ }
+            // The TaskScope is cancelled when the game ends. Try to schedule a new task after the scope is cancelled:
+            val task = game.counter.taskScope.scheduleNextTick { runs++ }
 
-        env.tick()
-        env.tick()
+            env.tick()
+            env.tick()
 
-        assertFalse(task.isAlive, "A task scheduled on a cancelled scope should be cancelled")
-        assertEquals(0, runs, "A task scheduled on a cancelled scope should never run")
+            assertFalse(task.isAlive, "A task scheduled on a cancelled scope should be cancelled")
+            assertEquals(0, runs, "A task scheduled on a cancelled scope should never run")
+        }
     }
 
     @Test
     fun `Module coroutines are cancelled when the module is unregistered`() {
-        val game = TestGame()
-        game.init()
+        runBlocking {
+            val game = TestGame()
+            game.init()
 
-        val job = game.counter.launch { awaitCancellation() }
+            val job = game.counter.launch { awaitCancellation() }
 
-        game.unregister(game.counter)
+            game.unregister(game.counter)
 
-        val joined = runBlocking { withTimeoutOrNull(5.seconds) { job.join(); true } }
-        assertEquals(true, joined, "The module's coroutine was not cancelled (timed out)")
-        assertTrue(job.isCancelled, "The module's coroutine should be cancelled when the module is unregistered")
+            val joined = runBlocking { withTimeoutOrNull(5.seconds) { job.join(); true } }
+            assertEquals(true, joined, "The module's coroutine was not cancelled (timed out)")
+            assertTrue(job.isCancelled, "The module's coroutine should be cancelled when the module is unregistered")
+        }
     }
 
     @Test
     fun `Game coroutines are cancelled when the game ends`() {
-        val game = TestGame()
-        game.init()
+        runBlocking {
+            val game = TestGame()
+            game.init()
 
-        val job = game.launch { awaitCancellation() }
+            val job = game.launch { awaitCancellation() }
 
-        game.endGame(queueAllPlayers = false)
+            game.endGame(queueAllPlayers = false)
 
-        val joined = runBlocking { withTimeoutOrNull(5.seconds) { job.join(); true } }
-        assertEquals(true, joined, "The game's coroutine was not cancelled (timed out)")
-        assertTrue(job.isCancelled, "The game's coroutine should be cancelled when the game ends")
+            val joined = runBlocking { withTimeoutOrNull(5.seconds) { job.join(); true } }
+            assertEquals(true, joined, "The game's coroutine was not cancelled (timed out)")
+            assertTrue(job.isCancelled, "The game's coroutine should be cancelled when the game ends")
+        }
     }
 
     @Test
     fun `cancelOn cancels the task when the event is triggered`(env: Env) {
-        val game = TestGame()
-        game.init()
+        runBlocking {
+            val game = TestGame()
+            game.init()
 
-        var runs = 0
-        val task = game.buildTask { runs++ }
-            .repeat(TaskSchedule.tick(1))
-            .schedule()
-            .cancelOn(game, TestEvent::class.java)
+            var runs = 0
+            val task = game.buildTask { runs++ }
+                .repeat(TaskSchedule.tick(1))
+                .schedule()
+                .cancelOn(game, TestEvent::class.java)
 
-        env.tick()
-        env.tick()
-        assertTrue(runs > 0, "The task should run before the event is triggered")
+            env.tick()
+            env.tick()
+            assertTrue(runs > 0, "The task should run before the event is triggered")
 
-        game.callEvent(TestEvent(game))
+            game.callEvent(TestEvent(game))
 
-        assertFalse(task.isAlive(), "The task should be cancelled after the event is triggered")
+            assertFalse(task.isAlive(), "The task should be cancelled after the event is triggered")
+        }
     }
 }

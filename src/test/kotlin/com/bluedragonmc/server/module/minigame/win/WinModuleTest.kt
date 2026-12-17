@@ -50,7 +50,7 @@ class WinModuleTest {
     private class TestInstanceModule(private val env: Env) : InstanceModule() {
         lateinit var created: Instance
 
-        override fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
+        override suspend fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
             created = env.createFlatInstance()
         }
 
@@ -63,7 +63,7 @@ class WinModuleTest {
     ) {
         lateinit var createdInstance: Instance
 
-        override fun initialize() {
+        override suspend fun initialize() {
             val instanceModule = TestInstanceModule(env)
             use(instanceModule)
             createdInstance = instanceModule.created
@@ -121,101 +121,111 @@ class WinModuleTest {
 
     @Test
     fun `Scores are ranked descending with ties grouped`(env: Env) {
-        val game = TestGame(env, WinModule(WinModule.WinCondition.MANUAL, ranking = Ranking.SCORE_DESC))
-        game.init()
-        val a = connect(env, game.createdInstance).also { game.joinForTest(it) }
-        val b = connect(env, game.createdInstance).also { game.joinForTest(it) }
-        val c = connect(env, game.createdInstance).also { game.joinForTest(it) }
+        runBlocking {
+            val game = TestGame(env, WinModule(WinModule.WinCondition.MANUAL, ranking = Ranking.SCORE_DESC))
+            game.init()
+            val a = connect(env, game.createdInstance).also { game.joinForTest(it) }
+            val b = connect(env, game.createdInstance).also { game.joinForTest(it) }
+            val c = connect(env, game.createdInstance).also { game.joinForTest(it) }
 
-        game.winModule.reportScore(a, 60.0)
-        game.winModule.reportScore(b, 60.0)
-        game.winModule.reportScore(c, 24.0)
+            game.winModule.reportScore(a, 60.0)
+            game.winModule.reportScore(b, 60.0)
+            game.winModule.reportScore(c, 24.0)
 
-        val standings = game.winModule.getStandings()
-        assertEquals(2, standings.size)
-        assertEquals(listOf(1, 3), standings.map { it.rank })
-        assertEquals(2, standings[0].competitors.size)
-        assertTrue(standings[0].competitors.contains(Competitor.of(a)))
-        assertTrue(standings[0].competitors.contains(Competitor.of(b)))
-        assertEquals(60.0, standings[0].score)
-        assertEquals(listOf(Competitor.of(c)), standings[1].competitors)
+            val standings = game.winModule.getStandings()
+            assertEquals(2, standings.size)
+            assertEquals(listOf(1, 3), standings.map { it.rank })
+            assertEquals(2, standings[0].competitors.size)
+            assertTrue(standings[0].competitors.contains(Competitor.of(a)))
+            assertTrue(standings[0].competitors.contains(Competitor.of(b)))
+            assertEquals(60.0, standings[0].score)
+            assertEquals(listOf(Competitor.of(c)), standings[1].competitors)
+        }
     }
 
     @Test
     fun `Score threshold ties multiple competitors`(env: Env) {
-        val game = TestGame(
-            env,
-            WinModule(
-                WinModule.WinCondition.MANUAL,
-                ranking = Ranking.SCORE_DESC,
-                scoreThreshold = 60.0,
-                tieWindow = Duration.ofMillis(50),
+        runBlocking {
+            val game = TestGame(
+                env,
+                WinModule(
+                    WinModule.WinCondition.MANUAL,
+                    ranking = Ranking.SCORE_DESC,
+                    scoreThreshold = 60.0,
+                    tieWindow = Duration.ofMillis(50),
+                )
             )
-        )
-        game.init()
-        val a = connect(env, game.createdInstance).also { game.joinForTest(it) }
-        val b = connect(env, game.createdInstance).also { game.joinForTest(it) }
+            game.init()
+            val a = connect(env, game.createdInstance).also { game.joinForTest(it) }
+            val b = connect(env, game.createdInstance).also { game.joinForTest(it) }
 
-        game.winModule.reportScore(a, 60.0)
-        game.winModule.reportScore(b, 61.0)
+            game.winModule.reportScore(a, 60.0)
+            game.winModule.reportScore(b, 61.0)
 
-        Thread.sleep(100)
-        // Let the scheduled threshold check run
-        repeat(5) { env.tick() }
+            Thread.sleep(100)
+            // Let the scheduled threshold check run
+            repeat(5) { env.tick() }
 
-        assertEquals(GameState.ENDING, game.state)
+            assertEquals(GameState.ENDING, game.state)
+        }
     }
 
     @Test
     fun `Survival ranking puts survivors first and groups near-simultaneous eliminations`(env: Env) {
-        val game = TestGame(env, WinModule(WinModule.WinCondition.LAST_PLAYER_ALIVE, tieWindow = Duration.ofMillis(50)))
-        game.init()
-        val a = connect(env, game.createdInstance).also { game.joinForTest(it) }
-        val b = connect(env, game.createdInstance).also { game.joinForTest(it) }
-        val c = connect(env, game.createdInstance).also { game.joinForTest(it) }
-        val d = connect(env, game.createdInstance).also { game.joinForTest(it) }
+        runBlocking {
+            val game = TestGame(env, WinModule(WinModule.WinCondition.LAST_PLAYER_ALIVE, tieWindow = Duration.ofMillis(50)))
+            game.init()
+            val a = connect(env, game.createdInstance).also { game.joinForTest(it) }
+            val b = connect(env, game.createdInstance).also { game.joinForTest(it) }
+            val c = connect(env, game.createdInstance).also { game.joinForTest(it) }
+            val d = connect(env, game.createdInstance).also { game.joinForTest(it) }
 
-        // c and d are eliminated first (near each other in time); b is eliminated later
-        game.winModule.reportElimination(c)
-        game.winModule.reportElimination(d)
-        Thread.sleep(100)
-        game.winModule.reportElimination(b)
+            // c and d are eliminated first (near each other in time); b is eliminated later
+            game.winModule.reportElimination(c)
+            game.winModule.reportElimination(d)
+            Thread.sleep(100)
+            game.winModule.reportElimination(b)
 
-        val standings = game.winModule.getStandings()
-        // a survives (rank 1), b is second, c and d are tied last
-        assertEquals(listOf(1, 2, 3), standings.map { it.rank })
-        assertEquals(listOf(Competitor.of(a)), standings[0].competitors)
-        assertEquals(listOf(Competitor.of(b)), standings[1].competitors)
-        assertEquals(2, standings[2].competitors.size)
+            val standings = game.winModule.getStandings()
+            // a survives (rank 1), b is second, c and d are tied last
+            assertEquals(listOf(1, 2, 3), standings.map { it.rank })
+            assertEquals(listOf(Competitor.of(a)), standings[0].competitors)
+            assertEquals(listOf(Competitor.of(b)), standings[1].competitors)
+            assertEquals(2, standings[2].competitors.size)
+        }
     }
 
     @Test
     fun `Win is declared with tie via declareWinners`(env: Env) {
-        val game = TestGame(env, WinModule(WinModule.WinCondition.MANUAL))
-        game.init()
-        val a = connect(env, game.createdInstance).also { game.joinForTest(it) }
-        val b = connect(env, game.createdInstance).also { game.joinForTest(it) }
+        runBlocking {
+            val game = TestGame(env, WinModule(WinModule.WinCondition.MANUAL))
+            game.init()
+            val a = connect(env, game.createdInstance).also { game.joinForTest(it) }
+            val b = connect(env, game.createdInstance).also { game.joinForTest(it) }
 
-        var winningPlayers: Collection<Player>? = null
-        game.rootEventNode.addListener(WinModule.WinnerDeclaredEvent::class.java) { event ->
-            winningPlayers = event.winningTeamPlayers
+            var winningPlayers: Collection<Player>? = null
+            game.rootEventNode.addListener(WinModule.WinnerDeclaredEvent::class.java) { event ->
+                winningPlayers = event.winningTeamPlayers
+            }
+
+            game.winModule.declareWinners(listOf(Competitor.of(a), Competitor.of(b)))
+
+            assertEquals(setOf(a, b), winningPlayers?.toSet())
+            assertEquals(GameState.ENDING, game.state)
         }
-
-        game.winModule.declareWinners(listOf(Competitor.of(a), Competitor.of(b)))
-
-        assertEquals(setOf(a, b), winningPlayers?.toSet())
-        assertEquals(GameState.ENDING, game.state)
     }
 
     @Test
     fun `clearStandings suppresses the top three`(env: Env) {
-        val game = TestGame(env, WinModule(WinModule.WinCondition.MANUAL, ranking = Ranking.SCORE_DESC))
-        game.init()
-        val a = connect(env, game.createdInstance).also { game.joinForTest(it) }
-        game.winModule.reportScore(a, 10.0)
-        assertEquals(1, game.winModule.getStandings().size)
+        runBlocking {
+            val game = TestGame(env, WinModule(WinModule.WinCondition.MANUAL, ranking = Ranking.SCORE_DESC))
+            game.init()
+            val a = connect(env, game.createdInstance).also { game.joinForTest(it) }
+            game.winModule.reportScore(a, 10.0)
+            assertEquals(1, game.winModule.getStandings().size)
 
-        game.winModule.clearStandings()
-        assertTrue(game.winModule.getStandings().isEmpty())
+            game.winModule.clearStandings()
+            assertTrue(game.winModule.getStandings().isEmpty())
+        }
     }
 }

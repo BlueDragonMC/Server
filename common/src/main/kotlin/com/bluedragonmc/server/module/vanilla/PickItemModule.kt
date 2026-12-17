@@ -23,7 +23,7 @@ import net.minestom.server.registry.RegistryTranscoder
  * [See Documentation](https://developer.bluedragonmc.com/modules/pickitemmodule/)
  */
 class PickItemModule : GameModule() {
-    override fun initialize(
+    override suspend fun initialize(
         parent: ModuleHolder,
         eventNode: EventNode<Event>
     ) {

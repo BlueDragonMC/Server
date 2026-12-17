@@ -49,7 +49,7 @@ open class KitsModule(
     private lateinit var parent: ModuleHolder
 
     protected val selectedKits = hashMapOf<Player, Kit>()
-    override fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
+    override suspend fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
         this.parent = parent
         // todo add support for unlockable kits
         eventNode.addListener(PlayerJoinGameEvent::class.java) { event ->

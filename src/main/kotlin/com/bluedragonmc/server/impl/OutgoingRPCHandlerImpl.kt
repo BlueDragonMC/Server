@@ -64,7 +64,7 @@ class OutgoingRPCHandlerImpl(serverAddress: String, serverPort: Int) : OutgoingR
 
         private var initJob: Job? = null
 
-        override fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
+        override suspend fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
             val gameId = id
             val gameType = data.gameType
             val initialState = rpcGameState()
@@ -160,7 +160,7 @@ class OutgoingRPCHandlerImpl(serverAddress: String, serverPort: Int) : OutgoingR
         this.serverName = serverName
     }
 
-    override fun onGameCreated(game: Game) {
+    override suspend fun onGameCreated(game: Game) {
         game.use(MessagingModule())
     }
 

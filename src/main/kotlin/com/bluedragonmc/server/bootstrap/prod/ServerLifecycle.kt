@@ -9,6 +9,7 @@ import com.bluedragonmc.server.service.Messaging
 import com.bluedragonmc.server.shutdown.ServerShutdownNotice
 import com.bluedragonmc.server.shutdown.ShutdownCountdown
 import com.bluedragonmc.server.utils.RpcErrors
+import com.bluedragonmc.server.utils.TickDispatcher
 import com.sun.net.httpserver.HttpExchange
 import com.sun.net.httpserver.HttpServer
 import kotlinx.coroutines.launch
@@ -242,7 +243,7 @@ object ServerLifecycle : Bootstrap(EnvType.PRODUCTION) {
         val players = MinecraftServer.getConnectionManager().onlinePlayers
         if (players.isEmpty()) return
 
-        MinecraftServer.getSchedulerManager().scheduleNextTick {
+        TickDispatcher.launch {
             players.forEach { player -> player.sendMessage(message) }
         }
     }
@@ -290,7 +291,7 @@ object ServerLifecycle : Bootstrap(EnvType.PRODUCTION) {
                     val kicked = CompletableFuture<Unit>()
 
                     runCatching {
-                        MinecraftServer.getSchedulerManager().scheduleNextTick {
+                        TickDispatcher.launch {
                             try {
                                 remaining.forEach { player ->
                                     runCatching {

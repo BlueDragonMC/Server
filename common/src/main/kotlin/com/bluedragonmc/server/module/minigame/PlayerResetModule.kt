@@ -32,7 +32,7 @@ class PlayerResetModule(val defaultGameMode: GameMode? = null) : GameModule() {
     override val eventPriority: Int
         get() = -999 // Run this event handler before others, in case a game wants to set a player's state upon join
 
-    override fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
+    override suspend fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
         eventNode.addListener(PlayerJoinGameEvent::class.java) { event ->
             resetPlayer(event.player, defaultGameMode)
         }

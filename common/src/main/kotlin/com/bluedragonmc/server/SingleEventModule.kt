@@ -6,7 +6,7 @@ import net.minestom.server.event.EventListener
 import net.minestom.server.event.EventNode
 
 internal class SingleEventModule<T : Event>(private val listener: EventListener<out T>) : GameModule() {
-    override fun initialize(
+    override suspend fun initialize(
         parent: ModuleHolder,
         eventNode: EventNode<Event>,
     ) {

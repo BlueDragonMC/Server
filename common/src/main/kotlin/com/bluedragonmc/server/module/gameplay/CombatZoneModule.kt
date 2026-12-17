@@ -40,7 +40,7 @@ class CombatZonesModule(
 
     private val combatZones = mutableListOf<MapZonesModule.MapZone>()
 
-    override fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
+    override suspend fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
         this.parent = parent
         mapZonesModule = getModule()
         startingCombatZones.forEach { zone ->

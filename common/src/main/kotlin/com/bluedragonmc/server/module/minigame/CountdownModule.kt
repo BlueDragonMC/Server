@@ -52,7 +52,7 @@ class CountdownModule(
 
     fun getTimeLeft() = secondsLeft ?: countdownSeconds
 
-    override fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
+    override suspend fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
         eventNode.addListener(PlayerJoinGameEvent::class.java) {
             if (state == GameState.STARTING || state == GameState.INGAME || state == GameState.ENDING || countdownRunning) return@addListener
             if (threshold > 0 && players.size >= threshold) {

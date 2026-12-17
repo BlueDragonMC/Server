@@ -33,13 +33,15 @@ object DevInstanceRouter : Bootstrap(EnvType.DEVELOPMENT) {
     override fun hook(eventNode: EventNode<Event>) {
 
         val worldsFolder = File("worlds/${Environment.defaultGameName}").listFiles().first()
-        lobby = GameLoader.createNewGame(
-            GameData(
-                Environment.defaultGameName,
-                Maps.MapSource(worldsFolder.name, "file://${worldsFolder.absolutePath}", CommonTypes.MapFormat.ANVIL, File(worldsFolder, "config.yml").readText()),
-                GameModes.defaultFor(Environment.defaultGameName).id,
+        lobby = runBlocking {
+            GameLoader.createNewGame(
+                GameData(
+                    Environment.defaultGameName,
+                    Maps.MapSource(worldsFolder.name, "file://${worldsFolder.absolutePath}", CommonTypes.MapFormat.ANVIL, File(worldsFolder, "config.yml").readText()),
+                    GameModes.defaultFor(Environment.defaultGameName).id,
+                )
             )
-        )
+        }
 
         eventNode.addListener(PlayerSpawnEvent::class.java) { event ->
             // When a player logs in and spawns in the lobby, add them to the lobby's player list

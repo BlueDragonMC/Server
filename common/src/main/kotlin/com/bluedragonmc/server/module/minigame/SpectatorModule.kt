@@ -32,7 +32,7 @@ class SpectatorModule(var spectateOnDeath: Boolean, var spectateOnLeave: Boolean
     private val spectators = mutableListOf<Player>()
     private lateinit var parent: ModuleHolder
 
-    override fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
+    override suspend fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
         this.parent = parent
         eventNode.addListener(PlayerDeathEvent::class.java) { event ->
             if (state == GameState.INGAME && spectateOnDeath && !isSpectating(event.player)) addSpectator(event.player)

@@ -127,7 +127,7 @@ class DoorsModule(private val allowDoors: Boolean = true, private val allowTrapd
         }
     }
 
-    override fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
+    override suspend fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
         eventNode.addListener(PlayerBlockInteractEvent::class.java) { event ->
             val door = isDoor(event.block)
             val trapdoor = isTrapdoor(event.block)

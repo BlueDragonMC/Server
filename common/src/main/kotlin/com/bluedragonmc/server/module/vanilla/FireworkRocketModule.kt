@@ -25,7 +25,7 @@ import java.time.Duration
  * @property boostElytra If enabled, using a firework rocket will increase the velocity of a player flying with elytra.
  */
 class FireworkRocketModule(private val boostElytra: Boolean = true) : GameModule() {
-    override fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
+    override suspend fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
         eventNode.addListener(PlayerUseItemEvent::class.java) { event ->
             // Firework particles
             if (event.itemStack.material() != Material.FIREWORK_ROCKET) return@addListener

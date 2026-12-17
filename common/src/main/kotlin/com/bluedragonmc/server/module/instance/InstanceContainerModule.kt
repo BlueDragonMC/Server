@@ -24,7 +24,7 @@ class InstanceContainerModule : InstanceModule() {
     override fun getSpawningInstance(player: Player): Instance = this.instance
     override fun ownsInstance(instance: Instance): Boolean = instance == this.instance
 
-    override fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
+    override suspend fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
         // Create a copy of the loaded InstanceContainer to prevent modifying the state of the original
         val mapProviderModule = getModule<MapProviderModule>()
         this.instance = mapProviderModule.instanceContainer.copy().apply {

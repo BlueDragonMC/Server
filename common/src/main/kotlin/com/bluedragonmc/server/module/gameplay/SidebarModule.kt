@@ -6,6 +6,7 @@ import com.bluedragonmc.server.event.*
 import com.bluedragonmc.server.module.*
 import com.bluedragonmc.server.shutdown.ServerShutdownNotice
 import com.bluedragonmc.server.utils.GameState
+import com.bluedragonmc.server.utils.TickDispatcher
 import com.bluedragonmc.server.utils.withGradient
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.Component.text
@@ -39,11 +40,11 @@ class SidebarModule(private val title: String) : GameModule() {
 
     private val noticeListener: () -> Unit = {
         if (::binding.isInitialized) {
-            runCatching { scheduleNextTick { binding.update() } }
+            launch(TickDispatcher) { runCatching { binding.update() } }
         }
     }
 
-    override fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
+    override suspend fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
         this.parent = parent
         ServerShutdownNotice.addListener(noticeListener)
         players.forEach { player ->

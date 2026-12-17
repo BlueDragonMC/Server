@@ -6,6 +6,8 @@ import com.bluedragonmc.server.model.CosmeticEntry
 import com.bluedragonmc.server.model.PlayerDocument
 import com.bluedragonmc.server.module.GameModule
 import com.bluedragonmc.server.module.config.ConfigModule
+import com.bluedragonmc.server.utils.TickDispatcher
+import kotlinx.coroutines.withContext
 import net.kyori.adventure.text.Component
 import net.minestom.server.entity.Player
 import net.minestom.server.event.Event
@@ -65,7 +67,7 @@ class CosmeticsModule : GameModule() {
             } else ItemStack.of(material)
     }
 
-    override fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
+    override suspend fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
         this.parent = parent
         if (!isConfigLoaded()) {
             config = ConfigModule.loadExtra(parent, "cosmetics.yml")
@@ -121,7 +123,7 @@ class CosmeticsModule : GameModule() {
             }
             cosmetics
         }
-        parent.scheduleNextTick {
+        withContext(TickDispatcher) {
             parent.callEvent(PlayerEquipCosmeticEvent(player, cosmetic, group!!))
         }
     }
@@ -137,7 +139,7 @@ class CosmeticsModule : GameModule() {
             }
             cosmetics
         }
-        parent.scheduleNextTick {
+        withContext(TickDispatcher) {
             parent.callEvent(PlayerUnequipCosmeticEvent(player, group))
         }
     }

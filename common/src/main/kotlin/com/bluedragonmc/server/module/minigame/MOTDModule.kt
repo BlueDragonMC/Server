@@ -29,7 +29,7 @@ import net.minestom.server.event.EventNode
 @DependsOn(GameInfoModule::class)
 class MOTDModule(private val motd: Component, private var showMapName: Boolean = true) : GameModule() {
 
-    override fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
+    override suspend fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
         val node = getModuleOrNull<ConfigModule>()?.getConfig()?.node("world")
 
         if (!parent.hasModule<ConfigModule>()) {

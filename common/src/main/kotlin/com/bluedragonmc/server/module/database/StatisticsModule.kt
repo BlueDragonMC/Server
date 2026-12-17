@@ -105,7 +105,7 @@ class StatisticsModule(private vararg val recorders: StatisticRecorder) : GameMo
         }
     }
 
-    override fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
+    override suspend fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
         val ingameOnlyEventNode = EventNode.event("$this-ingame", EventFilter.ALL) { event: Event -> state == GameState.INGAME }
         eventNode.addChild(ingameOnlyEventNode)
 

@@ -10,7 +10,7 @@ import com.bluedragonmc.server.service.Messaging
 import com.bluedragonmc.server.utils.GameState
 import com.bluedragonmc.server.utils.TickDispatcher
 import com.bluedragonmc.server.utils.uuidV7
-import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.*
 import net.kyori.adventure.text.Component
 import net.minestom.server.adventure.audience.PacketGroupingAudience
 import net.minestom.server.entity.Player
@@ -77,7 +77,7 @@ abstract class Game(val data: GameData) : ModuleHolder(), PacketGroupingAudience
         return instances.owns(instance)
     }
 
-    protected fun useMandatoryModules() {
+    protected suspend fun useMandatoryModules() {
         // These provider modules expose the game's capabilities to other modules.
         use(PlayerListModule { roster.players })
         use(GameStateModule(lifecycle))
@@ -96,13 +96,13 @@ abstract class Game(val data: GameData) : ModuleHolder(), PacketGroupingAudience
         }
     }
 
-    protected fun onGameStart(handler: Consumer<GameStartEvent>) = handleEvent(handler)
+    protected suspend fun onGameStart(handler: Consumer<GameStartEvent>) = handleEvent(handler)
 
-    protected inline fun <reified T : Event> handleEvent(
+    protected suspend inline fun <reified T : Event> handleEvent(
         handler: Consumer<T>,
     ) = handleEvent(EventListener.of(T::class.java, handler))
 
-    protected fun <T : Event> handleEvent(handler: EventListener<out T>) {
+    protected suspend fun <T : Event> handleEvent(handler: EventListener<out T>) {
         use(SingleEventModule(handler))
     }
 
@@ -204,37 +204,52 @@ abstract class Game(val data: GameData) : ModuleHolder(), PacketGroupingAudience
 
     fun isInactive(): Boolean = lifecycle.isInactive()
 
-    fun init() {
-        try {
-            // Initialize mandatory modules for core functionality, like game state updates
-            useMandatoryModules()
-
-            // Run the game's initialization code
-            initialize()
-
-            // Make sure all module dependencies are resolved
-            checkUnmetDependencies()
-
-            logger.debug("Initializing game with modules: {}", modules.map { it::class.simpleName ?: it::class.jvmName })
-
-            // Let the queue system send players to the game
-            GameRegistry.add(this)
-            state = GameState.WAITING
-
-            // Allow the game to start receiving events
-            events.attach()
-        } catch (e: Throwable) {
-            logger.error("Failed to initialize game {} ({})", id, data.name, e)
+    suspend fun init() {
+        coroutineScope {
+            lifecycle.beginInitialization(requireNotNull(coroutineContext[Job]))
             try {
-                lifecycle.abortInitialization()
-            } catch (cleanup: Throwable) {
-                e.addSuppressed(cleanup)
+                // Initialize mandatory modules for core functionality, like game state updates
+                useMandatoryModules()
+
+                // Run the game's initialization code
+                initialize()
+
+                // Make sure all module dependencies are resolved
+                checkUnmetDependencies()
+
+                currentCoroutineContext().ensureActive()
+                logger.debug("Initializing game with modules: {}", modules.map { it::class.simpleName ?: it::class.jvmName })
+
+                // Let the queue system send players to the game
+                GameRegistry.add(this@Game)
+                state = GameState.WAITING
+
+                // Allow the game to start receiving events
+                events.attach()
+                currentCoroutineContext().ensureActive()
+
+                if (lifecycle.finishInitialization()) {
+                    throw CancellationException("Game ended during initialization")
+                }
+            } catch (e: Throwable) {
+                if (!lifecycle.isEndingOrEnded()) {
+                    if (e is CancellationException) {
+                        logger.warn("Game initialization was cancelled", e)
+                    } else {
+                        logger.error("Failed to initialize game {} ({})", id, data.name, e)
+                    }
+                }
+                try {
+                    lifecycle.abortInitialization()
+                } catch (cleanup: Throwable) {
+                    e.addSuppressed(cleanup)
+                }
+                throw e
             }
-            throw e
         }
     }
 
-    protected abstract fun initialize()
+    protected abstract suspend fun initialize()
 
     override fun toString(): String {
         val modules = modules.joinToString { it::class.simpleName ?: it::class.jvmName }

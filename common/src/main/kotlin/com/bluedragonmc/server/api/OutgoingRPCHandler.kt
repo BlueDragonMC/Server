@@ -23,7 +23,7 @@ interface OutgoingRPCHandler {
     suspend fun initGameServer(serverName: String)
 
     // Instance tracking
-    fun onGameCreated(game: Game)
+    suspend fun onGameCreated(game: Game)
     suspend fun initGame(id: String, gameType: GameType, gameState: GameState)
     suspend fun updateGameState(id: String, gameState: GameState)
     suspend fun notifyInstanceRemoved(gameId: String)

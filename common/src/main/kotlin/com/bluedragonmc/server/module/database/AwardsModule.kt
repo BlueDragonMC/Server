@@ -41,7 +41,7 @@ class AwardsModule : GameModule() {
 
     private data class PlayerAwardReason(val player: Player, val reason: Component)
 
-    override fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
+    override suspend fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
         this.parent = parent
 
         eventNode.addListener(PlayerLeaveGameEvent::class.java) { event ->

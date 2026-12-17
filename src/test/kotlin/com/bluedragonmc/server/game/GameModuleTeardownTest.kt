@@ -18,6 +18,7 @@ import net.minestom.testing.EnvTest
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import kotlin.test.assertNotNull
+import kotlinx.coroutines.runBlocking
 
 @EnvTest
 class GameModuleTeardownTest {
@@ -26,7 +27,7 @@ class GameModuleTeardownTest {
     private class ProviderUsingModule : GameModule() {
         var playersAtTeardown: List<Player>? = null
 
-        override fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {}
+        override suspend fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {}
 
         override fun deinitialize() {
             playersAtTeardown = players
@@ -42,7 +43,7 @@ class GameModuleTeardownTest {
     ) {
         val providerUsingModule = ProviderUsingModule()
 
-        override fun initialize() {
+        override suspend fun initialize() {
             use(providerUsingModule)
         }
     }
@@ -55,14 +56,16 @@ class GameModuleTeardownTest {
 
     @Test
     fun `Provider modules are available while other modules deinitialize`() {
-        val game = TestGame()
-        game.init()
+        runBlocking {
+            val game = TestGame()
+            game.init()
 
-        game.endGame(queueAllPlayers = false)
+            game.endGame(queueAllPlayers = false)
 
-        assertNotNull(
-            game.providerUsingModule.playersAtTeardown,
-            "PlayerListModule should still be registered during module teardown",
-        )
+            assertNotNull(
+                game.providerUsingModule.playersAtTeardown,
+                "PlayerListModule should still be registered during module teardown",
+            )
+        }
     }
 }

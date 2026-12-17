@@ -10,9 +10,12 @@ import com.bluedragonmc.server.ModuleHolder
 import com.bluedragonmc.server.logging.LogContext
 import com.bluedragonmc.server.module.GuiModule
 import com.bluedragonmc.server.service.Messaging
+import com.bluedragonmc.server.utils.TickDispatcher
 import com.google.protobuf.Timestamp
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import net.kyori.adventure.sound.Sound
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.NamedTextColor
@@ -178,7 +181,7 @@ object Jukebox : Bootstrap() {
     private val moduleHolder = ModuleHolder()
 
     override fun hook(eventNode: EventNode<Event>) {
-        moduleHolder.use(guiModule)
+        runBlocking { moduleHolder.use(guiModule) }
         eventNode.addChild(moduleHolder.rootEventNode)
 
         val time = measureTime {
@@ -282,7 +285,7 @@ object Jukebox : Bootstrap() {
             event.player.eventNode().addListener(EventListener.builder(PlayerLoadedEvent::class.java).handler {
                 Messaging.IO.launch {
                     val queue = job.await()
-                    event.player.scheduler().scheduleNextTick {
+                    withContext(TickDispatcher) {
                         updateSongQueueFromIncomingMessage(event.player, queue)
                     }
                 }

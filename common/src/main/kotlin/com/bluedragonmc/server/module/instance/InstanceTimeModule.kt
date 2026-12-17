@@ -14,7 +14,7 @@ import net.minestom.server.event.EventNode
  */
 @DependsOn(ConfigModule::class, InstanceModule::class)
 class InstanceTimeModule(val default: Int = 12000) : GameModule() {
-    override fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
+    override suspend fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
         val time = getModule<ConfigModule>().getConfig().node("world", "time").getInt(default)
         getModule<InstanceModule>().getOwnedInstances().forEach {
             it.time = time.toLong()

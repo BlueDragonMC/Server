@@ -58,7 +58,7 @@ class ProjectileModule : GameModule() {
         private val LAST_PROJECTILE_THROW_TAG = Tag.Long("last_projectile_throw_time").defaultValue(0)
     }
 
-    override fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
+    override suspend fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
         this.parent = parent
 
         hookBowEvents(eventNode)

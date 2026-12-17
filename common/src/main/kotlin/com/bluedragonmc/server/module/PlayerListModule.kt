@@ -16,5 +16,5 @@ class PlayerListModule(private val provider: () -> List<Player>) : GameModule(),
 
     override fun getPlayers(): Collection<Player> = players
 
-    override fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {}
+    override suspend fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {}
 }

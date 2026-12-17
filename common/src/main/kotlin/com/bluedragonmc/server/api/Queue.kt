@@ -15,7 +15,7 @@ abstract class Queue {
     fun queue(player: Player, game: String, mode: String? = null, mapId: String? = null) =
         queue(player, GameRequest.create(game, mode, mapId))
 
-    open fun createInstance(request: GsClient.CreateInstanceRequest): Game? {
+    open suspend fun createInstance(request: GsClient.CreateInstanceRequest): Game? {
         throw NotImplementedError("Creating instances not implemented")
     }
 

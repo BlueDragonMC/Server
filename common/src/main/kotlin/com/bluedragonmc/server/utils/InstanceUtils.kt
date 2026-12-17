@@ -30,7 +30,7 @@ object InstanceUtils {
         }
         MinecraftServer.getGlobalEventHandler().addChild(eventNode)
         return vacateInstance(instance).thenRun {
-            MinecraftServer.getSchedulerManager().scheduleNextTick {
+            TickDispatcher.launch {
                 MinecraftServer.getInstanceManager().unregisterInstance(instance)
                 MinecraftServer.getGlobalEventHandler().removeChild(eventNode)
             }

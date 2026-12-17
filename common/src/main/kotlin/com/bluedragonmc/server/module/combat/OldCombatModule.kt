@@ -78,7 +78,7 @@ class OldCombatModule(var allowDamage: Boolean = true, var allowKnockback: Boole
         }
     }
 
-    override fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
+    override suspend fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
 
         eventNode.addListener(EntityTickEvent::class.java) { event ->
             if (event.entity is LivingEntity) {

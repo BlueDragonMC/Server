@@ -7,13 +7,16 @@ import com.bluedragonmc.server.game.GameData
 import com.bluedragonmc.server.game.GameRequest
 import com.bluedragonmc.server.service.Maps
 import com.bluedragonmc.server.service.Messaging
+import com.bluedragonmc.server.utils.TickDispatcher
 import com.github.benmanes.caffeine.cache.Cache
 import com.github.benmanes.caffeine.cache.Caffeine
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.runBlocking
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.event.HoverEvent
 import net.kyori.adventure.text.format.NamedTextColor
-import net.minestom.server.MinecraftServer
 import net.minestom.server.entity.Player
 import org.slf4j.LoggerFactory
 import java.time.Duration
@@ -82,58 +85,65 @@ class TestQueue : Queue() {
                 Maps.MapSource(it.mapId, it.mapUrl, it.mapFormat, it.mapConfig)
             }
         }
-        MinecraftServer.getSchedulerManager().buildTask {
-            try {
-                instanceStarting = false
-                queuedPlayers.asMap().forEach { (player, request) ->
-                    if (!GameLoader.gameNames.contains(request.game)) {
-                        player.sendMessage(
-                            Component.translatable("queue.error.invalid_game_type", NamedTextColor.RED)
-                        )
-                        queuedPlayers.invalidate(player)
-                        return@forEach
-                    }
-                    val game = GameRegistry.games.firstOrNull {
-                        it.data.name == request.game
-                            && (it.data.mapSource matches request.toProto())
-                            && (it.data.mapSource.isPlayerAllowed(player.uuid))
-                            && it.data.mode == request.mode
-                    }
-                    if (game != null) {
-                        logger.info("Found a good game for ${player.username} to join")
-                        join(player, game)
-                        queuedPlayers.invalidate(player)
-                        return@forEach
-                    }
-                    if (instanceStarting) return@forEach
-                    logger.info("Starting a new instance for ${player.username}")
-                    player.sendMessage(Component.translatable("queue.creating_instance", NamedTextColor.GREEN))
-                    val map = maps.filter { map -> map matches request.toProto() && map.isPlayerAllowed(player.uuid) }.random()
-                    logger.info("Map chosen: ${map.id}")
-                    try {
-                        GameLoader.createNewGame(
-                            GameData(
-                                request.game,
-                                map,
-                                request.mode
+        TickDispatcher.launch {
+            while (isActive) {
+                try {
+                    instanceStarting = false
+                    queuedPlayers.asMap().forEach { (player, request) ->
+                        if (!GameLoader.gameNames.contains(request.game)) {
+                            player.sendMessage(
+                                Component.translatable("queue.error.invalid_game_type", NamedTextColor.RED)
                             )
-                        )
-                        instanceStarting = true
-                    } catch (e: Throwable) {
-                        logger.error("Failed to create a game for ${player.username}", e)
-                        player.sendMessage(
-                            Component.text(
-                                e::class.jvmName + ": " + e.message.orEmpty(),
-                                NamedTextColor.RED
+                            queuedPlayers.invalidate(player)
+                            return@forEach
+                        }
+                        val game = GameRegistry.games.firstOrNull {
+                            it.data.name == request.game
+                                && (it.data.mapSource matches request.toProto())
+                                && (it.data.mapSource.isPlayerAllowed(player.uuid))
+                                && it.data.mode == request.mode
+                        }
+                        if (game != null) {
+                            logger.info("Found a good game for ${player.username} to join")
+                            join(player, game)
+                            queuedPlayers.invalidate(player)
+                            return@forEach
+                        }
+                        if (instanceStarting) return@forEach
+                        logger.info("Starting a new instance for ${player.username}")
+                        player.sendMessage(Component.translatable("queue.creating_instance", NamedTextColor.GREEN))
+                        val map = maps.filter { map -> map matches request.toProto() && map.isPlayerAllowed(player.uuid) }.random()
+                        logger.info("Map chosen: ${map.id}")
+                        try {
+                            GameLoader.createNewGame(
+                                GameData(
+                                    request.game,
+                                    map,
+                                    request.mode
+                                )
                             )
-                        )
-                        queuedPlayers.invalidate(player)
+                            instanceStarting = true
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Throwable) {
+                            logger.error("Failed to create a game for ${player.username}", e)
+                            player.sendMessage(
+                                Component.text(
+                                    e::class.jvmName + ": " + e.message.orEmpty(),
+                                    NamedTextColor.RED
+                                )
+                            )
+                            queuedPlayers.invalidate(player)
+                        }
                     }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    logger.error("Error while processing the test queue", e)
                 }
-            } catch (e: Exception) {
-                logger.error("Error while processing the test queue", e)
+                delay(500)
             }
-        }.repeat(Duration.ofMillis(500)).schedule()
+        }
     }
 
 }

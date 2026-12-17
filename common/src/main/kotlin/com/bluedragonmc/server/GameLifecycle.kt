@@ -7,6 +7,7 @@ import com.bluedragonmc.server.logging.LogContext
 import com.bluedragonmc.server.utils.GameState
 import com.bluedragonmc.server.utils.InstanceUtils
 import com.bluedragonmc.server.utils.RpcErrors
+import kotlinx.coroutines.Job
 import net.minestom.server.MinecraftServer
 import net.minestom.server.instance.Instance
 import net.minestom.server.timer.ExecutionType
@@ -23,6 +24,21 @@ class GameLifecycle(private val game: Game) {
 
     private val creationTime = System.currentTimeMillis()
 
+    private val lock = Any()
+    private var phase: Phase = Phase.New
+
+    private sealed interface Phase {
+        data object New : Phase
+        data class Initializing(
+            val job: Job,
+            val pendingEnd: EndRequest? = null,
+        ) : Phase
+        data object Active : Phase
+        data object Ended : Phase
+    }
+
+    private data class EndRequest(val queueAllPlayers: Boolean)
+
     var state: GameState = GameState.SERVER_STARTING
         set(value) {
             game.callCancellable(GameStateChangedEvent(game, field, value)) {
@@ -37,6 +53,42 @@ class GameLifecycle(private val game: Game) {
         return System.currentTimeMillis() - creationTime >= 1_000 * 60 * 5
     }
 
+    /**
+     * Returns true if the game has ended or is waiting for initialization to finish before
+     * tearing down.
+     */
+    fun isEndingOrEnded(): Boolean = synchronized(lock) {
+        phase == Phase.Ended || (phase as? Phase.Initializing)?.pendingEnd != null
+    }
+
+    fun beginInitialization(job: Job) {
+        synchronized(lock) {
+            when (phase) {
+                Phase.New -> phase = Phase.Initializing(job)
+                is Phase.Initializing -> error("Game ${game.id} is already initializing")
+                Phase.Active, Phase.Ended -> error("Game ${game.id} has already ended or initialized")
+            }
+        }
+    }
+
+    /**
+     * Marks initialization as finished. If the game was ended while initializing, it is torn
+     * down and this returns true.
+     */
+    fun finishInitialization(): Boolean {
+        val pendingEnd = synchronized(lock) {
+            val current = phase as? Phase.Initializing
+                ?: error("Game ${game.id} is not initializing")
+            val pending = current.pendingEnd
+            phase = if (pending == null) Phase.Active else Phase.Ended
+            pending
+        }
+
+        if (pendingEnd == null) return false
+        teardown(pendingEnd, TaskSchedule.duration(Duration.ofSeconds(10)))
+        return true
+    }
+
     fun endLater(delay: Duration = Duration.ZERO) {
         state = GameState.ENDING
         GameRegistry.remove(game)
@@ -46,28 +98,68 @@ class GameLifecycle(private val game: Game) {
     }
 
     fun end(queueAllPlayers: Boolean = true) {
+        val endAfterInitialization = synchronized(lock) {
+            when (val current = phase) {
+                Phase.New, Phase.Active -> {
+                    phase = Phase.Ended
+                    null
+                }
+                is Phase.Initializing -> {
+                    val pending = current.pendingEnd
+                    phase = current.copy(
+                        pendingEnd = EndRequest((pending?.queueAllPlayers == true) || queueAllPlayers)
+                    )
+                    current.job to (pending == null)
+                }
+                Phase.Ended -> return
+            }
+        }
+
+        if (endAfterInitialization != null) { // (true if the game was still initializing when end() was called)
+            // Cancel the game's initialization. The next time it hits a suspension point/cancellation check,
+            // initialize() will throw a CancellationException and the teardown will run in abortInitialization.
+            val (job, notifyEnding) = endAfterInitialization
+            job.cancel()
+            if (notifyEnding) {
+                game.recorder.log()
+                state = GameState.ENDING
+            }
+            game.cancelTasks()
+            game.modules.forEach { it.cancelTasks() }
+            return
+        }
+
+        // If we've reached this point, then the phase was New or Active before entering this method.
+        // End the game and tear it down now.
         try {
             game.recorder.log()
             state = GameState.ENDING
         } finally {
-            teardown(
-                queueAllPlayers = queueAllPlayers,
-                instanceRemovalDelay = TaskSchedule.duration(Duration.ofSeconds(10)),
-            )
+            teardown(EndRequest(queueAllPlayers), TaskSchedule.duration(Duration.ofSeconds(10)))
         }
     }
 
     /**
-     * Cleans up a game in response to a failure in [Game.init].
+     * Cleans up a game in response to a failure or cancellation during [Game.init].
      */
     fun abortInitialization() {
-        teardown(queueAllPlayers = false, instanceRemovalDelay = TaskSchedule.nextTick())
+        val pendingEnd = synchronized(lock) {
+            val current = phase as? Phase.Initializing ?: return
+            phase = Phase.Ended
+            current.pendingEnd
+        }
+
+        if (pendingEnd != null) {
+            teardown(pendingEnd, TaskSchedule.duration(Duration.ofSeconds(10)))
+        } else {
+            teardown(EndRequest(queueAllPlayers = false), TaskSchedule.nextTick())
+        }
     }
 
     /**
      * Releases all resources owned by a game.
      */
-    private fun teardown(queueAllPlayers: Boolean, instanceRemovalDelay: TaskSchedule) {
+    private fun teardown(endRequest: EndRequest, instanceRemovalDelay: TaskSchedule) {
         val instancesToRemove = try {
             game.getOwnedInstances()
         } catch (e: Exception) {
@@ -98,7 +190,7 @@ class GameLifecycle(private val game: Game) {
             }
         }
 
-        if (queueAllPlayers) {
+        if (endRequest.queueAllPlayers) {
             try {
                 val request = GameRequest(game.data.name, game.data.mode)
                 Environment.queue.bulkEnqueue(game.players.map { it to request })

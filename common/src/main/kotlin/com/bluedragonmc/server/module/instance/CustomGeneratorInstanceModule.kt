@@ -26,7 +26,7 @@ class CustomGeneratorInstanceModule(
 ) : InstanceModule() {
     private lateinit var instance: Instance
 
-    override fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
+    override suspend fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
         instance = MinecraftServer.getInstanceManager().createInstanceContainer(dimensionType)
         instance.setGenerator(generator)
     }
