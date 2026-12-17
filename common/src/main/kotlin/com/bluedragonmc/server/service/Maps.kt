@@ -120,7 +120,7 @@ object Maps {
         /**
          * Serializes the current contents of [instance] into the map's binary format.
          */
-        abstract fun serializeMap(instance: InstanceContainer): ByteArray
+        abstract suspend fun serializeMap(instance: InstanceContainer): ByteArray
 
         /**
          * Posts serialized map [bytes] to the map's URL.
@@ -128,8 +128,7 @@ object Maps {
         abstract suspend fun uploadMap(source: MapSource, bytes: ByteArray)
 
         /**
-         * Serializes and uploads the map. Prefer running [serializeMap] on the tick thread
-         * and then [uploadMap] on a background thread instead of using this method.
+         * Serializes and uploads the map.
          */
         suspend fun saveMap(source: MapSource, instance: InstanceContainer) =
             uploadMap(source, serializeMap(instance))
@@ -141,7 +140,7 @@ object Maps {
         mapProviders[source.format]?.provideMap(source)
             ?: error("No valid map provider found to fulfill request: $source")
 
-    fun serializeMap(source: MapSource, instance: InstanceContainer): ByteArray =
+    suspend fun serializeMap(source: MapSource, instance: InstanceContainer): ByteArray =
         (mapProviders[source.format] as? MapProvider<ChunkLoader>)?.serializeMap(instance)
             ?: error("No valid map provider found to fulfill serialize request: $source")
 

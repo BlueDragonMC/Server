@@ -45,10 +45,10 @@ class PolarMapProvider : Maps.MapProvider<PolarLoader>() {
         }
     }
 
-    override fun serializeMap(instance: InstanceContainer): ByteArray {
+    override suspend fun serializeMap(instance: InstanceContainer): ByteArray = withContext(Dispatchers.IO) {
         val loader = instance.chunkLoader as PolarLoader
-        instance.saveInstance() // update Polar's internal representation of the world (will not write any data to disk)
-        return PolarWriter.write(loader.world(), PolarDataConverter.NOOP)
+        instance.saveInstance().join() // update Polar's internal representation of the world (will not write any data to disk)
+        PolarWriter.write(loader.world(), PolarDataConverter.NOOP)
     }
 
     override suspend fun uploadMap(source: Maps.MapSource, bytes: ByteArray) {
@@ -73,7 +73,7 @@ class AnvilMapProvider : Maps.MapProvider<AnvilLoader>() {
         }
     }
 
-    override fun serializeMap(instance: InstanceContainer): ByteArray {
+    override suspend fun serializeMap(instance: InstanceContainer): ByteArray {
         TODO("Anvil map saving is not implemented")
     }
 
