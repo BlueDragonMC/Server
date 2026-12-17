@@ -1,6 +1,8 @@
 package com.bluedragonmc.server.impl
 
 import com.bluedragonmc.server.service.Maps
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import net.hollowcube.polar.PolarDataConverter
 import net.hollowcube.polar.PolarLoader
 import net.hollowcube.polar.PolarWorld
@@ -8,10 +10,12 @@ import net.hollowcube.polar.PolarWriter
 import net.kyori.adventure.key.Key
 import net.minestom.server.instance.InstanceContainer
 import net.minestom.server.instance.anvil.AnvilLoader
-import okhttp3.*
+import okhttp3.OkHttpClient
+import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.coroutines.executeAsync
 import org.slf4j.LoggerFactory
+import java.io.IOException
 import java.net.URI
 import java.nio.file.Files
 import java.nio.file.Paths
@@ -25,23 +29,22 @@ class PolarMapProvider : Maps.MapProvider<PolarLoader>() {
     override suspend fun provideMap(source: Maps.MapSource): PolarLoader {
         logger.info("Providing Polar map at ${source.url}")
         val request = Request.Builder().url(source.url).build()
-        val response = client.newCall(request).executeAsync()
-        val body = response.body
-            ?: error("No response body while downloading map '${source.id}' from ${source.url}")
-        logger.info("Got response of length ${body.contentLength()} (HTTP ${response.code})")
+        return client.newCall(request).executeAsync().use { response ->
+            logger.info("Got response of length ${response.body.contentLength()} (HTTP ${response.code})")
 
-        if (response.code == 404 || (response.isSuccessful && body.contentLength() == 0L)) {
-            logger.info("Map '${source.id}' has no contents yet. Providing an empty map with default values.")
-            return PolarLoader(PolarWorld())
-        }
-        if (!response.isSuccessful) {
-            error("Failed to download map '${source.id}' from ${source.url}: HTTP ${response.code}")
-        }
+            if (response.code == 404 || (response.isSuccessful && response.body.contentLength() == 0L)) {
+                logger.info("Map '${source.id}' has no contents yet. Providing an empty map with default values.")
+                return@use PolarLoader(PolarWorld()).setParallel(true)
+            }
+            if (!response.isSuccessful) {
+                error("Failed to download map '${source.id}' from ${source.url}: HTTP ${response.code}")
+            }
 
-        return try {
-            PolarLoader(body.byteStream())
-        } catch (e: Throwable) {
-            throw java.io.IOException("Failed to parse map '${source.id}' downloaded from ${source.url}", e)
+            try {
+                PolarLoader(response.body.byteStream()).setParallel(true)
+            } catch (e: Throwable) {
+                throw IOException("Failed to parse map '${source.id}' downloaded from ${source.url}", e)
+            }
         }
     }
 
