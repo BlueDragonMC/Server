@@ -21,6 +21,7 @@ import net.minestom.server.event.player.PlayerDisconnectEvent
 import net.minestom.server.instance.Instance
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
+import java.time.Duration
 import java.util.concurrent.CompletableFuture
 import java.util.function.Consumer
 import kotlin.reflect.jvm.jvmName
@@ -80,7 +81,7 @@ abstract class Game(val data: GameData) : ModuleHolder(), PacketGroupingAudience
     protected suspend fun useMandatoryModules() {
         // These provider modules expose the game's capabilities to other modules.
         use(PlayerListModule { roster.players })
-        use(GameStateModule(lifecycle))
+        use(GameStateModule(this))
         use(GameInfoModule(this))
         use(ScopedTabListModule())
 
@@ -200,9 +201,11 @@ abstract class Game(val data: GameData) : ModuleHolder(), PacketGroupingAudience
 
     override fun getPlayers(): Collection<Player> = roster.players
 
-    fun endGame(queueAllPlayers: Boolean = true) = lifecycle.end(queueAllPlayers)
+    open fun endGame(queueAllPlayers: Boolean = true) = lifecycle.end(queueAllPlayers)
 
-    fun isInactive(): Boolean = lifecycle.isInactive()
+    open fun endGameLater(delay: Duration = Duration.ZERO) = lifecycle.endLater(delay)
+
+    open fun isInactive(): Boolean = lifecycle.isInactive()
 
     suspend fun init() {
         coroutineScope {

@@ -1,23 +1,23 @@
 package com.bluedragonmc.server.module
 
-import com.bluedragonmc.server.GameLifecycle
+import com.bluedragonmc.server.Game
 import com.bluedragonmc.server.ModuleHolder
 import com.bluedragonmc.server.utils.GameState
 import net.minestom.server.event.Event
 import net.minestom.server.event.EventNode
 import java.time.Duration
 
-class GameStateModule(private val lifecycle: GameLifecycle) : GameModule() {
+class GameStateModule(private val game: Game) : GameModule() {
 
     override var state: GameState
-        get() = lifecycle.state
+        get() = game.state
         set(value) {
-            lifecycle.state = value
+            game.state = value
         }
 
-    fun endGame(queueAllPlayers: Boolean = true) = lifecycle.end(queueAllPlayers)
+    fun endGame(queueAllPlayers: Boolean = true) = game.endGame(queueAllPlayers)
 
-    fun endGameLater(delay: Duration = Duration.ZERO) = lifecycle.endLater(delay)
+    fun endGameLater(delay: Duration = Duration.ZERO) = game.endGameLater(delay)
 
     override suspend fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {}
 }
