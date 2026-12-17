@@ -29,4 +29,6 @@ class DatabaseConnectionStub : DatabaseConnection {
     override suspend fun logGame(game: GameDocument) {}
 
     override suspend fun logChatMessage(chatLog: ChatLogDocument) {}
+
+    override fun close() {}
 }

@@ -27,4 +27,6 @@ interface DatabaseConnection {
     suspend fun logGame(game: GameDocument)
 
     suspend fun logChatMessage(chatLog: ChatLogDocument)
+
+    fun close()
 }

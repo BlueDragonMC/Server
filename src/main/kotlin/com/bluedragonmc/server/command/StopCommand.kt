@@ -1,5 +1,6 @@
 package com.bluedragonmc.server.command
 
+import com.bluedragonmc.server.bootstrap.prod.ServerLifecycle
 import net.minestom.server.MinecraftServer
 import java.time.Duration
 import kotlin.system.exitProcess
@@ -14,13 +15,13 @@ class StopCommand(name: String, usageString: String, vararg aliases: String?) :
         syntax(secondsArgument) {
             sender.sendMessage(formatMessageTranslated("command.stop.response", get(secondsArgument)))
             MinecraftServer.getSchedulerManager().buildTask {
-                MinecraftServer.stopCleanly()
+                ServerLifecycle.shutdown()
                 exitProcess(0)
             }.delay(Duration.ofSeconds(get(secondsArgument).toLong())).schedule()
         }
 
         syntax {
-            MinecraftServer.stopCleanly()
+            ServerLifecycle.shutdown()
             exitProcess(0)
         }
     })

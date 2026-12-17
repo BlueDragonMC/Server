@@ -35,7 +35,7 @@ internal class DatabaseConnectionImpl(connectionString: String) : DatabaseConnec
 
     private val logger = LoggerFactory.getLogger(this::class.java)
 
-    private val client: MongoClient by lazy {
+    private val clientDelegate = lazy {
         MongoClient.create(MongoClientSettings.builder()
             .applyConnectionString(ConnectionString(connectionString))
             .applyToSocketSettings { block ->
@@ -47,9 +47,11 @@ internal class DatabaseConnectionImpl(connectionString: String) : DatabaseConnec
             .build())
     }
 
-    init {
-        MinecraftServer.getSchedulerManager().buildShutdownTask {
-            client.close()
+    private val client: MongoClient by clientDelegate
+
+    override fun close() {
+        if (clientDelegate.isInitialized()) {
+            clientDelegate.value.close()
         }
     }
 

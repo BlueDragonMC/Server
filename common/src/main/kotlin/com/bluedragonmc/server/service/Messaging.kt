@@ -37,14 +37,24 @@ object Messaging {
     }
 
     /**
-     * Cancels pending messaging work and waits for it to finish.
+     * Waits for pending messaging work to finish for up to 5 seconds,
+     * then cancels remaining Messaging IO jobs.
      */
     fun shutdownIO() {
-        ioJob.cancel()
         runBlocking {
-            withTimeoutOrNull(5.seconds) {
-                ioJob.join()
+            val finished = withTimeoutOrNull(5.seconds) {
+                while (true) {
+                    val jobs = ioJob.children.toList()
+                    if (jobs.isEmpty()) break
+                    jobs.joinAll()
+                }
+                true
             }
+            if (finished == null) {
+                logger.warn("Timed out waiting for {} Messaging IO jobs; cancelling them", ioJob.children.count())
+            }
+            ioJob.cancel()
+            withTimeoutOrNull(5.seconds) { ioJob.join() }
         }
     }
 

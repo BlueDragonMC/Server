@@ -317,25 +317,30 @@ object ServerLifecycle : Bootstrap(EnvType.PRODUCTION) {
         }
 
         ServerShutdownNotice.clear()
-        finishShutdown()
+        shutdown()
         drainFuture?.complete(Unit)
         logger.info("Shutdown drain finished (kickPlayers={}).", kickPlayers)
     }
 
     /**
-     * Stops the Minecraft server cleanly, running Minestom's shutdown tasks before
-     * the preStop hook returns and Kubernetes sends SIGTERM.
+     * Stops the Minecraft server cleanly, then drains and closes external services.
      */
-    private fun finishShutdown() {
+    fun shutdown() {
         if (!cleanShutdownStarted.compareAndSet(false, true)) return
 
         logger.info("Stopping the Minecraft server cleanly...")
 
+        runCatching { MinecraftServer.stopCleanly() }
+            .onFailure { logger.error("Failed to stop the Minecraft server cleanly", it) }
+
+        runCatching { Database.shutdownIO() }
+            .onFailure { logger.warn("Failed to drain the database coroutine scope", it) }
+
         runCatching { Messaging.shutdownIO() }
             .onFailure { logger.warn("Failed to drain the messaging coroutine scope", it) }
 
-        runCatching { MinecraftServer.stopCleanly() }
-            .onFailure { logger.error("Failed to stop the Minecraft server cleanly", it) }
+        runCatching { Database.closeConnection() }
+            .onFailure { logger.warn("Failed to close the database connection", it) }
 
         runCatching { Messaging.closeOutgoing() }
             .onFailure { logger.warn("Failed to close the outgoing gRPC channel", it) }
@@ -359,7 +364,7 @@ object ServerLifecycle : Bootstrap(EnvType.PRODUCTION) {
         } catch (e: Throwable) {
             logger.error("The shutdown drain did not complete normally", e)
         }
-        finishShutdown()
+        shutdown()
         respond(exchange, 200, "drained")
     }
 
