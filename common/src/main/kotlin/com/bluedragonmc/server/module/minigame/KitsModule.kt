@@ -65,7 +65,7 @@ open class KitsModule(
             eventNode.addListener(InventoryCloseEvent::class.java) { event ->
                 if ((event.inventory as? Inventory)?.title != KITS_MENU_TITLE) return@addListener
                 if (!selectedKits.containsKey(event.player)) {
-                    scheduleEndOfTick { selectKit(event.player) }
+                    createKitMenu().openAfterClose(event)
                 }
             }
         }
@@ -75,7 +75,12 @@ open class KitsModule(
      * Displays the kit selection menu to the specified player.
      */
     fun selectKit(player: Player) {
-        val menu = getModule<GuiModule>().createMenu(title = KITS_MENU_TITLE, inventoryType = InventoryType.CHEST_1_ROW, isPerPlayer = true) {
+        createKitMenu().open(player)
+    }
+
+    private fun createKitMenu(): GuiModule.Menu {
+        lateinit var menu: GuiModule.Menu
+        menu = getModule<GuiModule>().createMenu(title = KITS_MENU_TITLE, inventoryType = InventoryType.CHEST_1_ROW, isPerPlayer = true) {
             for (selectableKit in selectableKits) {
                 val index = selectableKits.indexOf(selectableKit)
                 slot(index, selectableKit.icon, { player ->
@@ -90,7 +95,7 @@ open class KitsModule(
                 }
             }
         }
-        menu.open(player)
+        return menu
     }
 
     /**

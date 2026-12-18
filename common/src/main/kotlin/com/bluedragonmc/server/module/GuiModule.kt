@@ -119,6 +119,13 @@ open class GuiModule : GameModule() {
             }
         }
 
+        /**
+         * Opens this menu for the player as soon as [closeEvent] finishes closing the previous inventory.
+         */
+        fun openAfterClose(closeEvent: InventoryCloseEvent) {
+            closeEvent.newInventory = getInventory(closeEvent.player)
+        }
+
         private fun getInventory(player: Player): Inventory {
             if (!isPerPlayer && this::cachedInventory.isInitialized) {
                 inventories[cachedInventory.windowId] = this
