@@ -17,19 +17,6 @@ inline fun <reified T : Event> EventNode<in T>.listen(consumer: Consumer<T>) {
 }
 
 /**
- * Listens to an event and runs a suspending handler in a
- * blocking context. This will prevent other handlers from
- * executing, so this should only be used when necessary.
- */
-inline fun <reified T : Event> EventNode<in T>.listenSuspend(crossinline consumer: suspend (T) -> Unit) {
-    this.addListener(T::class.java) { event ->
-        runBlocking {
-            consumer.invoke(event)
-        }
-    }
-}
-
-/**
  * Listens to an event and runs a handler in a coroutine.
  * Modifications and cancellations to the event will do nothing.
  */

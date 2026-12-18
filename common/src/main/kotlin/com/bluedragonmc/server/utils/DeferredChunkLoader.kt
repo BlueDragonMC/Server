@@ -26,12 +26,10 @@ class DeferredChunkLoader(private val delegate: Deferred<ChunkLoader>) : ChunkLo
 
     override fun saveChunk(chunk: Chunk) {
         completedDelegate()?.saveChunk(chunk)
-            ?: runBlocking { delegate.await().saveChunk(chunk) }
     }
 
     override fun saveChunks(chunks: Collection<Chunk>) {
         completedDelegate()?.saveChunks(chunks)
-            ?: runBlocking { delegate.await().saveChunks(chunks) }
     }
 
     // `InstanceContainer`'s constructor calls loadInstance immediately, which may be on the tick
@@ -45,7 +43,6 @@ class DeferredChunkLoader(private val delegate: Deferred<ChunkLoader>) : ChunkLo
 
     override fun saveInstance(instance: Instance) {
         completedDelegate()?.saveInstance(instance)
-            ?: runBlocking { delegate.await().saveInstance(instance) }
     }
 
     override fun unloadChunk(chunk: Chunk) {

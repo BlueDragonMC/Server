@@ -7,6 +7,9 @@ import com.bluedragonmc.server.model.PlayerDocument
 import com.bluedragonmc.server.module.GameModule
 import com.bluedragonmc.server.module.config.ConfigModule
 import com.bluedragonmc.server.utils.TickDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import net.kyori.adventure.text.Component
 import net.minestom.server.entity.Player
@@ -31,6 +34,8 @@ class CosmeticsModule : GameModule() {
         private lateinit var categories: List<Category>
         private lateinit var cosmetics: List<CosmeticEntry>
         private lateinit var cosmeticsById: Map<String, CosmeticEntry>
+
+        private val configMutex = Mutex()
 
         private fun isConfigLoaded() = ::config.isInitialized
     }
@@ -70,11 +75,20 @@ class CosmeticsModule : GameModule() {
     override suspend fun initialize(parent: ModuleHolder, eventNode: EventNode<Event>) {
         this.parent = parent
         if (!isConfigLoaded()) {
-            config = ConfigModule.loadExtra(parent, "cosmetics.yml")
-                ?: error("Failed to load cosmetics configuration.")
-            categories = config.node("categories").getList(Category::class.java)!!
-            cosmetics = categories.flatMap { it.groups }.flatMap { it.cosmetics }
-            cosmeticsById = cosmetics.associateBy { it.id }
+            configMutex.withLock {
+                if (!isConfigLoaded()) {
+                    val loadedConfig = withContext(Dispatchers.IO) {
+                        ConfigModule.loadExtra(parent, "cosmetics.yml")
+                            ?: error("Failed to load cosmetics configuration.")
+                    }
+                    val loadedCategories = loadedConfig.node("categories").getList(Category::class.java)!!
+                    val loadedCosmetics = loadedCategories.flatMap { it.groups }.flatMap { it.cosmetics }
+                    config = loadedConfig
+                    categories = loadedCategories
+                    cosmetics = loadedCosmetics
+                    cosmeticsById = loadedCosmetics.associateBy { it.id }
+                }
+            }
         }
     }
 

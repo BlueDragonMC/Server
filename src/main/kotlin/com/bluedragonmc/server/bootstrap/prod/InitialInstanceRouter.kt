@@ -11,7 +11,6 @@ import com.bluedragonmc.server.module.minigame.SpawnpointModule
 import com.bluedragonmc.server.service.Database
 import com.bluedragonmc.server.service.Messaging
 import com.bluedragonmc.server.utils.RpcErrors
-import com.bluedragonmc.server.utils.listenSuspend
 import kotlinx.coroutines.*
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.NamedTextColor
@@ -39,158 +38,160 @@ object InitialInstanceRouter : Bootstrap(EnvType.PRODUCTION) {
         Component.text("Failed to load your player data!", NamedTextColor.RED)
 
     override fun hook(eventNode: EventNode<Event>) {
-        MinecraftServer.getGlobalEventHandler().listenSuspend<AsyncPlayerConfigurationEvent> { event ->
-            if (!event.isFirstConfig) {
-                // We only want to handle player logins here
-                return@listenSuspend
-            }
-
-            if (ServerLifecycle.isDraining()) {
-                LogContext.with(LogContext.player(event.player)) {
-                    logger.warn("Rejecting login for ${event.player.username} because the server is draining.")
+        MinecraftServer.getGlobalEventHandler().addListener(AsyncPlayerConfigurationEvent::class.java) { event ->
+            runBlocking {
+                if (!event.isFirstConfig) {
+                    // We only want to handle player logins here
+                    return@runBlocking
                 }
-                event.player.kick(Component.translatable("server.shutdown.kick").color(NamedTextColor.RED))
-                return@listenSuspend
-            }
 
-            val dataLoadJob = Database.IO.async {
-                // Load player data from the database
-                withTimeout(5000.milliseconds) {
-                    Database.connection.loadDataDocument(event.player as CustomPlayer)
-                }
-            }
-
-            val getDestinationJob = Messaging.IO.async {
-                // Find the game that the player requested to join
-                withTimeout(5000.milliseconds) {
-                    Messaging.outgoing.getDestination(event.player.uuid)
-                }
-            }
-
-            // After starting both jobs, wait for them to complete
-
-            try {
-                dataLoadJob.await()
-            } catch (_: TimeoutCancellationException) {
-                logger.warn("Timed out loading player data for ${event.player.username}")
-                event.player.kick(DATA_LOAD_FAILED)
-                return@listenSuspend
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                logger.error("Failed to load player data for ${event.player.username}", e)
-                event.player.kick(DATA_LOAD_FAILED)
-                return@listenSuspend
-            }
-
-            val destination = try {
-                getDestinationJob.await()
-            } catch (_: TimeoutCancellationException) {
-                logger.warn("Timed out determining the destination for ${event.player.username}")
-                event.player.kick(HANDSHAKE_FAILED)
-                return@listenSuspend
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                RpcErrors.log("Failed to determine destination for ${event.player.username}", e, logger)
-                event.player.kick(HANDSHAKE_FAILED)
-                return@listenSuspend
-            }
-
-            // Using the destination string, find the player's desired game
-
-            val game = if (!destination.isNullOrBlank()) {
-                GameRegistry.findGame(destination)
-            } else {
-                LogContext.with(LogContext.player(event.player)) {
-                    logger.warn("Invalid destination ('$destination') supplied for player ${event.player.username}, sending to Lobby.")
-                }
-                // If no destination was found, send the player to a lobby.
-                GameRegistry.games.find { it.data.name.equals(Environment.defaultGameName, ignoreCase = true) }
-            }
-
-            if (game == null) {
-                LogContext.with(LogContext.player(event.player)) {
-                    logger.warn("No instance found for ${event.player.username} to join!")
-                }
-                event.player.kick(INVALID_WORLD)
-                return@listenSuspend
-            }
-
-            val preparedJoin = when (val preparation = game.prepareJoin(event.player)) {
-                is JoinPreparation.Rejected -> {
-                    LogContext.with(LogContext.player(event.player) + LogContext.game(game)) {
-                        logger.info("Rejected login for ${event.player.username} by game '${game.id}'.")
+                if (ServerLifecycle.isDraining()) {
+                    LogContext.with(LogContext.player(event.player)) {
+                        logger.warn("Rejecting login for ${event.player.username} because the server is draining.")
                     }
-                    event.player.kick(preparation.message)
-                    return@listenSuspend
+                    event.player.kick(Component.translatable("server.shutdown.kick").color(NamedTextColor.RED))
+                    return@runBlocking
                 }
-                is JoinPreparation.Ready -> preparation
-            }
 
-            // Spawn the player in the game's spawning instance
-
-            val instance = game.getModule<InstanceModule>().getSpawningInstance(event.player)
-            if (!instance.isRegistered) {
-                LogContext.with(LogContext.player(event.player)) {
-                    logger.warn("Tried to send ${event.player.username} to an unregistered instance!")
+                val dataLoadJob = Database.IO.async {
+                    // Load player data from the database
+                    withTimeout(5000.milliseconds) {
+                        Database.connection.loadDataDocument(event.player as CustomPlayer)
+                    }
                 }
-                game.releaseJoin(preparedJoin)
-                event.player.kick(INSTANCE_NOT_REGISTERED)
-                return@listenSuspend
-            }
 
-            val gameId = game.id
-            val player = event.player
-            LogContext.with(
-                LogContext.player(player) + LogContext.game(game, instance)
-            ) {
-                logger.info("Spawning player ${player.username} in game '$gameId' and instance '${instance.uuid}'")
-            }
-            event.spawningInstance = instance
+                val getDestinationJob = Messaging.IO.async {
+                    // Find the game that the player requested to join
+                    withTimeout(5000.milliseconds) {
+                        Messaging.outgoing.getDestination(event.player.uuid)
+                    }
+                }
 
-            if (game.hasModule<SpawnpointModule>()) {
-                // Force the player to spawn at their spawnpoint
-                player.respawnPoint =
-                    game.getModule<SpawnpointModule>().spawnpointProvider.getSpawnpoint(player)
-            }
+                // After starting both jobs, wait for them to complete
 
-            var timeoutTask: Task? = null
-            val spawnListenerNode = EventNode.all("initial-instance-router-${player.uuid}")
-            spawnListenerNode.priority = 1 // Run after the game's event node
+                try {
+                    dataLoadJob.await()
+                } catch (_: TimeoutCancellationException) {
+                    logger.warn("Timed out loading player data for ${event.player.username}")
+                    event.player.kick(DATA_LOAD_FAILED)
+                    return@runBlocking
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    logger.error("Failed to load player data for ${event.player.username}", e)
+                    event.player.kick(DATA_LOAD_FAILED)
+                    return@runBlocking
+                }
 
-            fun cleanupSpawnListener() {
-                MinecraftServer.getGlobalEventHandler().removeChild(spawnListenerNode)
-                timeoutTask?.cancel()
-            }
+                val destination = try {
+                    getDestinationJob.await()
+                } catch (_: TimeoutCancellationException) {
+                    logger.warn("Timed out determining the destination for ${event.player.username}")
+                    event.player.kick(HANDSHAKE_FAILED)
+                    return@runBlocking
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    RpcErrors.log("Failed to determine destination for ${event.player.username}", e, logger)
+                    event.player.kick(HANDSHAKE_FAILED)
+                    return@runBlocking
+                }
 
-            spawnListenerNode.addListener(PlayerSpawnEvent::class.java) { spawnEvent ->
-                if (spawnEvent.player != player || !spawnEvent.isFirstSpawn) return@addListener
-                cleanupSpawnListener()
-                val currentGame = GameRegistry.findGame(gameId)
-                if (currentGame == null) {
-                    // The game ended while the player was spawning.
+                // Using the destination string, find the player's desired game
+
+                val game = if (!destination.isNullOrBlank()) {
+                    GameRegistry.findGame(destination)
+                } else {
+                    LogContext.with(LogContext.player(event.player)) {
+                        logger.warn("Invalid destination ('$destination') supplied for player ${event.player.username}, sending to Lobby.")
+                    }
+                    // If no destination was found, send the player to a lobby.
+                    GameRegistry.games.find { it.data.name.equals(Environment.defaultGameName, ignoreCase = true) }
+                }
+
+                if (game == null) {
+                    LogContext.with(LogContext.player(event.player)) {
+                        logger.warn("No instance found for ${event.player.username} to join!")
+                    }
+                    event.player.kick(INVALID_WORLD)
+                    return@runBlocking
+                }
+
+                val preparedJoin = when (val preparation = game.prepareJoin(event.player)) {
+                    is JoinPreparation.Rejected -> {
+                        LogContext.with(LogContext.player(event.player) + LogContext.game(game)) {
+                            logger.info("Rejected login for ${event.player.username} by game '${game.id}'.")
+                        }
+                        event.player.kick(preparation.message)
+                        return@runBlocking
+                    }
+                    is JoinPreparation.Ready -> preparation
+                }
+
+                // Spawn the player in the game's spawning instance
+
+                val instance = game.getModule<InstanceModule>().getSpawningInstance(event.player)
+                if (!instance.isRegistered) {
+                    LogContext.with(LogContext.player(event.player)) {
+                        logger.warn("Tried to send ${event.player.username} to an unregistered instance!")
+                    }
+                    game.releaseJoin(preparedJoin)
+                    event.player.kick(INSTANCE_NOT_REGISTERED)
+                    return@runBlocking
+                }
+
+                val gameId = game.id
+                val player = event.player
+                LogContext.with(
+                    LogContext.player(player) + LogContext.game(game, instance)
+                ) {
+                    logger.info("Spawning player ${player.username} in game '$gameId' and instance '${instance.uuid}'")
+                }
+                event.spawningInstance = instance
+
+                if (game.hasModule<SpawnpointModule>()) {
+                    // Force the player to spawn at their spawnpoint
+                    player.respawnPoint =
+                        game.getModule<SpawnpointModule>().spawnpointProvider.getSpawnpoint(player)
+                }
+
+                var timeoutTask: Task? = null
+                val spawnListenerNode = EventNode.all("initial-instance-router-${player.uuid}")
+                spawnListenerNode.priority = 1 // Run after the game's event node
+
+                fun cleanupSpawnListener() {
+                    MinecraftServer.getGlobalEventHandler().removeChild(spawnListenerNode)
+                    timeoutTask?.cancel()
+                }
+
+                spawnListenerNode.addListener(PlayerSpawnEvent::class.java) { spawnEvent ->
+                    if (spawnEvent.player != player || !spawnEvent.isFirstSpawn) return@addListener
+                    cleanupSpawnListener()
+                    val currentGame = GameRegistry.findGame(gameId)
+                    if (currentGame == null) {
+                        // The game ended while the player was spawning.
+                        preparedJoin.game.releaseJoin(preparedJoin)
+                        player.kick(INSTANCE_NOT_REGISTERED)
+                        return@addListener
+                    }
+                    currentGame.addPlayerNow(preparedJoin, player, sendPlayer = false)
+                }
+                spawnListenerNode.addListener(PlayerDisconnectEvent::class.java) { disconnectEvent ->
+                    if (disconnectEvent.player != player) return@addListener
+                    cleanupSpawnListener()
                     preparedJoin.game.releaseJoin(preparedJoin)
-                    player.kick(INSTANCE_NOT_REGISTERED)
-                    return@addListener
                 }
-                currentGame.addPlayerNow(preparedJoin, player, sendPlayer = false)
-            }
-            spawnListenerNode.addListener(PlayerDisconnectEvent::class.java) { disconnectEvent ->
-                if (disconnectEvent.player != player) return@addListener
-                cleanupSpawnListener()
-                preparedJoin.game.releaseJoin(preparedJoin)
-            }
-            MinecraftServer.getGlobalEventHandler().addChild(spawnListenerNode)
+                MinecraftServer.getGlobalEventHandler().addChild(spawnListenerNode)
 
-            timeoutTask = MinecraftServer.getSchedulerManager().buildTask {
-                cleanupSpawnListener()
-                preparedJoin.game.releaseJoin(preparedJoin)
-                player.kick(LOAD_TIMED_OUT)
-            }.delay(TaskSchedule.seconds(10)).schedule()
+                timeoutTask = MinecraftServer.getSchedulerManager().buildTask {
+                    cleanupSpawnListener()
+                    preparedJoin.game.releaseJoin(preparedJoin)
+                    player.kick(LOAD_TIMED_OUT)
+                }.delay(TaskSchedule.seconds(10)).schedule()
 
-            Messaging.IO.launch {
-                Messaging.outgoing.playerTransfer(player, gameId)
+                Messaging.IO.launch {
+                    Messaging.outgoing.playerTransfer(player, gameId)
+                }
             }
         }
     }
