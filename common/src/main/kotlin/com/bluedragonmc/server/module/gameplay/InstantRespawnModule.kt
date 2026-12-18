@@ -46,7 +46,7 @@ class InstantRespawnModule : GameModule() {
                     EventDispatcher.call(respawnEvent)
                     teleport(respawnEvent.respawnPosition).thenRun { refreshAfterTeleport() }
 
-                    scheduleNextTick {
+                    scheduleEndOfTick {
                         isDead = false
                     }
                 }

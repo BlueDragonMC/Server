@@ -32,6 +32,9 @@ class TaskScope internal constructor(private val name: String = "TaskScope") {
     fun scheduleNextTick(block: Runnable): Task =
         MinecraftServer.getSchedulerManager().scheduleNextTick(block).also(::track)
 
+    fun scheduleEndOfTick(block: Runnable): Task =
+        MinecraftServer.getSchedulerManager().scheduleEndOfTick(block).also(::track)
+
     internal fun track(task: Task) {
         synchronized(tasks) {
             if (cancelled) {
@@ -102,6 +105,8 @@ interface TaskScheduler {
     fun buildTask(block: Runnable): ScopedTaskBuilder = taskScope.buildTask(block)
 
     fun scheduleNextTick(block: Runnable): Task = taskScope.scheduleNextTick(block)
+
+    fun scheduleEndOfTick(block: Runnable): Task = taskScope.scheduleEndOfTick(block)
 
     /**
      * Launches a coroutine tied to this scheduler's lifetime. The returned [Job] is

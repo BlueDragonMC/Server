@@ -98,7 +98,7 @@ class OutgoingRPCHandlerImpl(serverAddress: String, serverPort: Int) : OutgoingR
             }
 
             eventNode.listen<PlayerSpawnEvent> { event ->
-                scheduleNextTick {
+                scheduleEndOfTick {
                     val gameId = id
                     val gameState = rpcGameState()
                     launch {
@@ -108,7 +108,7 @@ class OutgoingRPCHandlerImpl(serverAddress: String, serverPort: Int) : OutgoingR
             }
 
             eventNode.listen<PlayerDisconnectEvent> { event ->
-                scheduleNextTick {
+                scheduleEndOfTick {
                     val gameId = id
                     val gameState = rpcGameState()
                     launch {

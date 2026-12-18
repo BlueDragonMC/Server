@@ -110,7 +110,7 @@ class ChestModule : GameModule() {
         }
 
         private fun updateState() {
-            scheduler.scheduleNextTick {
+            scheduler.scheduleEndOfTick {
                 instance.sendBlockAction(position, 0x1, viewers.size.toByte())
             }
         }

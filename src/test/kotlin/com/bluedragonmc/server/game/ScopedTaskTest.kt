@@ -180,4 +180,25 @@ class ScopedTaskTest {
             assertFalse(task.isAlive(), "The task should be cancelled after the event is triggered")
         }
     }
+
+    @Test
+    fun `End-of-tick tasks run at the end of the current tick`(env: Env) {
+        runBlocking {
+            val game = TestGame()
+            game.init()
+
+            val order = mutableListOf<String>()
+            // Start a task during the tick so both schedules are made from inside it
+            game.buildTask {
+                game.scheduleEndOfTick { order += "end" }
+                game.scheduleNextTick { order += "next" }
+            }.delay(TaskSchedule.immediate()).schedule()
+
+            env.tick()
+            assertEquals(listOf("end"), order, "The end-of-tick task should run in the current tick")
+
+            env.tick()
+            assertEquals(listOf("end", "next"), order, "The next-tick task should run at the start of the next tick")
+        }
+    }
 }

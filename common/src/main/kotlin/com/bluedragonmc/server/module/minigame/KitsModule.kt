@@ -65,8 +65,7 @@ open class KitsModule(
             eventNode.addListener(InventoryCloseEvent::class.java) { event ->
                 if ((event.inventory as? Inventory)?.title != KITS_MENU_TITLE) return@addListener
                 if (!selectedKits.containsKey(event.player)) {
-                    // scheduleNextTick works around an issue where InventoryCloseEvent wasn't always firing
-                    scheduleNextTick { selectKit(event.player) }
+                    scheduleEndOfTick { selectKit(event.player) }
                 }
             }
         }

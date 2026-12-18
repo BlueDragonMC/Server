@@ -74,7 +74,7 @@ class VoteStartModule(
         }
         eventNode.addListener(PlayerLeaveGameEvent::class.java) { event ->
             votes.remove(event.player)
-            scheduleNextTick {
+            scheduleEndOfTick {
                 update()
             }
         }
