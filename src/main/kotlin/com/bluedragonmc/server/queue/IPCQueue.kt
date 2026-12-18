@@ -12,6 +12,7 @@ import com.bluedragonmc.server.module.instance.InstanceModule
 import com.bluedragonmc.server.service.Database
 import com.bluedragonmc.server.service.Maps
 import com.bluedragonmc.server.service.Messaging
+import com.bluedragonmc.server.utils.RpcErrors
 import kotlinx.coroutines.launch
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.NamedTextColor
@@ -74,6 +75,9 @@ object IPCQueue : Queue() {
                     Component.translatable("queue.error.no_game_found")
                 )
             )
+            Messaging.IO.launch {
+                Messaging.outgoing.notifyInstanceRemoved(gameId)
+            }
             return
         }
         val instance = game.getModule<InstanceModule>().getSpawningInstance(player)

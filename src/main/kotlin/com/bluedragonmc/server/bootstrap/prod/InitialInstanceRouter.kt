@@ -111,7 +111,12 @@ object InitialInstanceRouter : Bootstrap(EnvType.PRODUCTION) {
 
                 if (game == null) {
                     LogContext.with(LogContext.player(event.player)) {
-                        logger.warn("No instance found for ${event.player.username} to join!")
+                        logger.warn("No instance found for ${event.player.username} to join (destination: '$destination')!")
+                    }
+                    if (!destination.isNullOrBlank()) {
+                        Messaging.IO.launch {
+                            Messaging.outgoing.notifyInstanceRemoved(destination)
+                        }
                     }
                     event.player.kick(INVALID_WORLD)
                     return@runBlocking
