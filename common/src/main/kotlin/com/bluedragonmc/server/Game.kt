@@ -74,6 +74,18 @@ abstract class Game(val data: GameData) : ModuleHolder(), PacketGroupingAudience
             lifecycle.state = value
         }
 
+    /**
+     * Starts the game if it isn't already started.
+     * @return whether the game started
+     */
+    fun start(): Boolean {
+        if (state == GameState.INGAME || state == GameState.ENDING) return false
+        state = GameState.INGAME
+        if (state != GameState.INGAME) return false
+        callEvent(GameStartEvent(this))
+        return true
+    }
+
     fun ownsInstance(instance: Instance): Boolean {
         return instances.owns(instance)
     }

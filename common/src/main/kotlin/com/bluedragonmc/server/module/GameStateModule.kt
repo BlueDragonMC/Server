@@ -15,6 +15,8 @@ class GameStateModule(private val game: Game) : GameModule() {
             game.state = value
         }
 
+    fun startGame() = game.start()
+
     fun endGame(queueAllPlayers: Boolean = true) = game.endGame(queueAllPlayers)
 
     fun endGameLater(delay: Duration = Duration.ZERO) = game.endGameLater(delay)

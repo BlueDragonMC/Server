@@ -5,7 +5,7 @@ import com.bluedragonmc.server.Game
 import com.bluedragonmc.server.ModuleHolder
 import com.bluedragonmc.server.api.DatabaseConnectionStub
 import com.bluedragonmc.server.api.OutgoingRPCHandlerStub
-import com.bluedragonmc.server.event.GameEvent
+import com.bluedragonmc.server.event.CancellableGameEvent
 import com.bluedragonmc.server.module.GameModule
 import com.bluedragonmc.server.service.Database
 import com.bluedragonmc.server.service.Maps
@@ -29,7 +29,7 @@ import kotlin.time.Duration.Companion.seconds
 @EnvTest
 class ScopedTaskTest {
 
-    private class TestEvent(game: ModuleHolder) : GameEvent(game)
+    private class TestEvent(game: ModuleHolder) : CancellableGameEvent(game)
 
     private class CounterModule : GameModule() {
         var runs = 0

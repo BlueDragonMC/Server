@@ -13,7 +13,7 @@ class ProjectileBreakBlockEvent(
     private val shooter: Player,
     val block: Block,
     val blockPosition: Point
-) : GameEvent(game), PlayerInstanceEvent {
+) : CancellableGameEvent(game), PlayerInstanceEvent {
     override fun getPlayer() = shooter
     override fun getInstance() = instance
 }

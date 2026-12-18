@@ -16,7 +16,7 @@ import net.minestom.server.event.trait.PlayerEvent
 class AsyncPlayerPreJoinGameEvent(
     private val player: Player,
     game: ModuleHolder,
-) : GameEvent(game), PlayerEvent, AsyncEvent {
+) : CancellableGameEvent(game), PlayerEvent, AsyncEvent {
 
     override fun getPlayer(): Player = player
 

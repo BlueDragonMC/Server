@@ -1,15 +1,11 @@
 package com.bluedragonmc.server.module.minigame
 
-import com.bluedragonmc.server.module.PlayerListModule
-import com.bluedragonmc.server.module.GameStateModule
-import com.bluedragonmc.server.module.DependsOn
-import com.bluedragonmc.server.*
 import com.bluedragonmc.server.BRAND_COLOR_PRIMARY_2
+import com.bluedragonmc.server.ModuleHolder
 import com.bluedragonmc.server.event.CountdownEvent
 import com.bluedragonmc.server.event.GameStartEvent
 import com.bluedragonmc.server.event.PlayerJoinGameEvent
-import com.bluedragonmc.server.module.GameModule
-import com.bluedragonmc.server.module.SoftDependsOn
+import com.bluedragonmc.server.module.*
 import com.bluedragonmc.server.utils.GameState
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.NamedTextColor
@@ -103,7 +99,6 @@ class CountdownModule(
 
         eventNode.addListener(GameStartEvent::class.java) {
             cancelCountdown()
-            state = GameState.INGAME
             players.forEach { player ->
                 player.synchronizeNextTick()
             }
@@ -138,7 +133,7 @@ class CountdownModule(
                         Component.translatable("module.countdown.go", NamedTextColor.GREEN)
                             .decorate(TextDecoration.BOLD)
                     )
-                    parent.callEvent(GameStartEvent(parent))
+                    getModule<GameStateModule>().startGame()
                 }
             }
         }

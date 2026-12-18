@@ -129,31 +129,28 @@ class WinModule(
         val name =
             Component.join(JoinConfiguration.commas(true), winners.map { it.displayName })
         val winningPlayers = winners.flatMap { it.players }.distinct()
-        MinecraftServer.getGlobalEventHandler().callCancellable(
-            WinnerDeclaredEvent(parent, name, winningPlayers)
-        ) {
-            isWinnerDeclared = true
-            winningName = name
-            val isTie = winners.size > 1
-            for (p in players) {
-                if (winningPlayers.contains(p)) {
-                    val title = if (isTie) {
-                        Component.translatable("module.win.title.draw", DRAW_COLOR, TextDecoration.BOLD)
-                    } else {
-                        Component.translatable("module.win.title.won", NamedTextColor.GOLD, TextDecoration.BOLD)
-                    }
-                    p.showTitle(Title.title(title, Component.empty()))
-                    scheduleWinFireworks(p)
-                } else p.showTitle(
-                    Title.title(
-                        Component.translatable("module.win.title.lost", NamedTextColor.RED, TextDecoration.BOLD),
-                        Component.translatable("module.win.subtitle.lost", NamedTextColor.RED)
-                    )
+        MinecraftServer.getGlobalEventHandler().call(WinnerDeclaredEvent(parent, name, winningPlayers))
+        isWinnerDeclared = true
+        winningName = name
+        val isTie = winners.size > 1
+        for (p in players) {
+            if (winningPlayers.contains(p)) {
+                val title = if (isTie) {
+                    Component.translatable("module.win.title.draw", DRAW_COLOR, TextDecoration.BOLD)
+                } else {
+                    Component.translatable("module.win.title.won", NamedTextColor.GOLD, TextDecoration.BOLD)
+                }
+                p.showTitle(Title.title(title, Component.empty()))
+                scheduleWinFireworks(p)
+            } else p.showTitle(
+                Title.title(
+                    Component.translatable("module.win.title.lost", NamedTextColor.RED, TextDecoration.BOLD),
+                    Component.translatable("module.win.subtitle.lost", NamedTextColor.RED)
                 )
-            }
-            // Ending the game fires GameStateChangedEvent, which announces the winner and top three competitors.
-            getModule<GameStateModule>().endGameLater(Duration.ofSeconds(5))
+            )
         }
+        // Ending the game fires GameStateChangedEvent, which announces the winner and top three competitors.
+        getModule<GameStateModule>().endGameLater(Duration.ofSeconds(5))
     }
 
     /**

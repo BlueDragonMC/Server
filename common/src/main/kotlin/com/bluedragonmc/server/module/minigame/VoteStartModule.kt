@@ -98,8 +98,7 @@ class VoteStartModule(
                     countdown = null
                     cancelCountdown()
                     clearPlayerInventories()
-                    parent.callEvent(GameStartEvent(parent))
-                    state = GameState.INGAME
+                    getModule<GameStateModule>().startGame()
                     votes.clear()
                 }
 
@@ -140,12 +139,11 @@ class VoteStartModule(
     }
 
     private fun startCountdown() {
-        parent.callCancellable(CountdownEvent.CountdownStartEvent(parent)) {
-            if (countdown == null) {
-                countdown = countdownSeconds
-            }
-            state = GameState.STARTING
+        parent.callEvent(CountdownEvent.CountdownStartEvent(parent))
+        if (countdown == null) {
+            countdown = countdownSeconds
         }
+        state = GameState.STARTING
     }
 
     private fun cancelCountdown() {

@@ -194,14 +194,10 @@ class SidebarModule(private val title: String) : GameModule() {
         }
 
         init {
-            val updateNextTick = {
-                module.scheduleNextTick { update() }
-            }
+            update()
 
-            updateNextTick()
-
-            module.eventNode.addListener(GameStateChangedEvent::class.java) { _ -> updateNextTick() }
-            module.eventNode.addListener(GameStartEvent::class.java) { _ -> updateNextTick() }
+            module.eventNode.addListener(GameStateChangedEvent::class.java) { _ -> update() }
+            module.eventNode.addListener(GameStartEvent::class.java) { _ -> update() }
             module.eventNode.addListener(CountdownEvent.CountdownStartEvent::class.java) { _ -> update() }
             module.eventNode.addListener(CountdownEvent.CountdownTickEvent::class.java) { _ -> update() }
         }

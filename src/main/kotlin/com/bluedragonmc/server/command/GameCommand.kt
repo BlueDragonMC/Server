@@ -3,7 +3,6 @@ package com.bluedragonmc.server.command
 import com.bluedragonmc.server.BRAND_COLOR_PRIMARY_1
 import com.bluedragonmc.server.Game
 import com.bluedragonmc.server.GameRegistry
-import com.bluedragonmc.server.event.GameStartEvent
 import com.bluedragonmc.server.module.minigame.win.WinModule
 import com.bluedragonmc.server.utils.GameState
 import com.bluedragonmc.server.utils.buildComponent
@@ -58,7 +57,10 @@ class GameCommand(name: String, usageString: String, vararg aliases: String?) : 
                     text("Game started by an admin.", NamedTextColor.GREEN).decorate(TextDecoration.ITALIC)
                 )
             )
-            game.callEvent(GameStartEvent(game))
+            if (!game.start()) {
+                sender.sendMessage(formatErrorTranslated("command.game.start.already_started"))
+                return
+            }
             sender.sendMessage(formatMessageTranslated("command.game.started"))
         }
 

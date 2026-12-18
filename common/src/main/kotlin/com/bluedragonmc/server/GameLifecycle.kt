@@ -2,6 +2,7 @@ package com.bluedragonmc.server
 
 import com.bluedragonmc.server.api.Environment
 import com.bluedragonmc.server.event.GameStateChangedEvent
+import com.bluedragonmc.server.event.GameStatePreChangedEvent
 import com.bluedragonmc.server.game.GameRequest
 import com.bluedragonmc.server.logging.LogContext
 import com.bluedragonmc.server.utils.GameState
@@ -41,8 +42,10 @@ class GameLifecycle(private val game: Game) {
 
     var state: GameState = GameState.SERVER_STARTING
         set(value) {
-            game.callCancellable(GameStateChangedEvent(game, field, value)) {
+            val oldState = field
+            game.callCancellable(GameStatePreChangedEvent(game, value)) {
                 field = value
+                game.callEvent(GameStateChangedEvent(game, oldState, value))
             }
         }
 
