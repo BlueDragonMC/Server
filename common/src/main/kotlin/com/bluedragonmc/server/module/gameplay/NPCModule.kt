@@ -3,6 +3,7 @@ package com.bluedragonmc.server.module.gameplay
 import com.bluedragonmc.server.*
 import com.bluedragonmc.server.CustomPlayer
 import com.bluedragonmc.server.module.GameModule
+import com.bluedragonmc.server.utils.TickDispatcher
 import com.bluedragonmc.server.utils.listen
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.NamedTextColor
@@ -173,7 +174,11 @@ class NPCModule : GameModule() {
             armorStand.isInvisible = true
 
             setInstance(instance, position).thenRun {
-                instance.scheduleNextTick { addPassenger(armorStand) }
+                TickDispatcher.launch {
+                    if (!isRemoved) {
+                        addPassenger(armorStand)
+                    }
+                }
             }
         }
 
@@ -203,12 +208,8 @@ class NPCModule : GameModule() {
 
         override fun updateNewViewer(player: Player) {
             player.sendPacket(addPlayerPacket)
-
-            scheduleNextTick {
-                player.sendPacket(passengersPacket)
-            }
-
             super.updateNewViewer(player)
+            player.sendPacket(passengersPacket)
         }
 
     }
