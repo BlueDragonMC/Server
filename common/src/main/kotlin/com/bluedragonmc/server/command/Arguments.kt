@@ -5,6 +5,7 @@ import com.bluedragonmc.server.GameRegistry
 import com.bluedragonmc.server.game.GameModes
 import com.bluedragonmc.server.model.PlayerDocument
 import com.bluedragonmc.server.service.Database
+import net.kyori.adventure.key.InvalidKeyException
 import net.minestom.server.MinecraftServer
 import net.minestom.server.command.ArgumentParserType
 import net.minestom.server.command.CommandSender
@@ -50,6 +51,19 @@ class ArgumentPlayer(id: String) : ArgumentEntity(id) {
     init {
         onlyPlayers(true)
     }
+}
+
+/**
+ * An [ArgumentItemStack] that turns invalid key syntax into a normal argument syntax error.
+ * This lets the command parser try other syntaxes instead of throwing out of command parsing.
+ */
+class SafeItemStackArgument(id: String) : ArgumentItemStack(id) {
+    override fun parse(sender: CommandSender, input: String): ItemStack =
+        try {
+            super.parse(sender, input)
+        } catch (_: InvalidKeyException) {
+            throw ArgumentSyntaxException("Invalid item key", input, INVALID_MATERIAL)
+        }
 }
 
 class ArgumentInstance(id: String) : Argument<Instance>(id) {
@@ -187,7 +201,7 @@ object BooleanArgument : ArgumentTypeDelegation<Boolean>(::ArgumentBoolean)
 object StringArrayArgument : ArgumentTypeDelegation<Array<String>>(::ArgumentStringArray)
 object BlockPosArgument : ArgumentTypeDelegation<RelativeVec>(::ArgumentRelativeBlockPosition)
 object BlockStateArgument : ArgumentTypeDelegation<Block>(::ArgumentBlockState)
-object ItemStackArgument : ArgumentTypeDelegation<ItemStack>(::ArgumentItemStack)
+object ItemStackArgument : ArgumentTypeDelegation<ItemStack>(::SafeItemStackArgument)
 object WordArgument : ArgumentTypeDelegation<String>(::ArgumentWord)
 object StringArgument : ArgumentTypeDelegation<String>(::ArgumentString)
 object GameArgument : ArgumentTypeDelegation<Game>(::ArgumentGameId)
