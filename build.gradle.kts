@@ -48,6 +48,8 @@ dependencies {
     implementation(libs.polar)
     implementation(libs.slf4j)
     implementation(libs.bundles.tinylog)
+    implementation(libs.prometheus.metrics.core)
+    implementation(libs.prometheus.metrics.exporter.httpserver)
 
     implementation(project(":common"))
 }

@@ -82,6 +82,7 @@ abstract class Game(val data: GameData) : ModuleHolder(), PacketGroupingAudience
         if (state == GameState.INGAME || state == GameState.ENDING) return false
         state = GameState.INGAME
         if (state != GameState.INGAME) return false
+        GameMetrics.recordGameStarted()
         callEvent(GameStartEvent(this))
         return true
     }
@@ -251,6 +252,7 @@ abstract class Game(val data: GameData) : ModuleHolder(), PacketGroupingAudience
                     if (e is CancellationException) {
                         logger.warn("Game initialization was cancelled", e)
                     } else {
+                        GameMetrics.recordInitializationFailure()
                         logger.error("Failed to initialize game {} ({})", id, data.name, e)
                     }
                 }

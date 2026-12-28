@@ -4,6 +4,7 @@ metadata.format.version = "1.1"
 # @keep Used by build-logic for the Java toolchain
 jvm = "25"
 kotlin = "2.5.0"
+prometheus = "1.10.0"
 dokka = "2.3.1"
 blossom = "2.2.0"
 minestom = "2026.12.17a-26.4.1"
@@ -66,6 +67,8 @@ tinylog-impl = { group = "org.tinylog", name = "tinylog-impl", version.ref = "ti
 tinylog-slf4j = { group = "org.tinylog", name = "slf4j-tinylog", version.ref = "tinylog"}
 polar = { group = "dev.hollowcube", name = "polar", version.ref = "polar"}
 slf4j = { group = "org.slf4j", name = "slf4j-api", version.ref = "slf4j" }
+prometheus-metrics-core = { group = "io.prometheus", name = "prometheus-metrics-core", version.ref = "prometheus" }
+prometheus-metrics-exporter-httpserver = { group = "io.prometheus", name = "prometheus-metrics-exporter-httpserver", version.ref = "prometheus" }
 
 [bundles]
 configurate = ["configurate-yaml", "configurate-gson", "configurate-extra-kotlin"]

@@ -163,6 +163,7 @@ class GameLifecycle(private val game: Game) {
      * Releases all resources owned by a game.
      */
     private fun teardown(endRequest: EndRequest, instanceRemovalDelay: TaskSchedule) {
+        GameMetrics.recordGameEnded(System.currentTimeMillis() - creationTime)
         val instancesToRemove = try {
             game.getOwnedInstances()
         } catch (e: Exception) {

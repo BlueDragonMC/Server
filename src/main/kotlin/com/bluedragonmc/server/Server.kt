@@ -6,6 +6,7 @@ import com.bluedragonmc.server.bootstrap.dev.DevInstanceRouter
 import com.bluedragonmc.server.bootstrap.dev.OpenToLAN
 import com.bluedragonmc.server.bootstrap.prod.InitialInstanceRouter
 import com.bluedragonmc.server.bootstrap.prod.ServerLifecycle
+import com.bluedragonmc.server.bootstrap.prod.ServerMetrics
 import com.bluedragonmc.server.queue.GameLoader
 import com.bluedragonmc.server.queue.createEnvironment
 import net.minestom.server.Auth
@@ -53,6 +54,7 @@ fun start() {
 
     val services = listOf(
         ServerLifecycle,
+        ServerMetrics,
         Commands,
         CustomPlayerProvider,
         DefaultDimensionTypes,
