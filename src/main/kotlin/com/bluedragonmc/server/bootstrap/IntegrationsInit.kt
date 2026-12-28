@@ -43,7 +43,7 @@ object IntegrationsInit : Bootstrap() {
     private const val REGISTRATION_ATTEMPTS = 10
 
     /** Delay between Puffin registration attempts. */
-    private val REGISTRATION_RETRY_DELAY_MS = 2_000L.milliseconds
+    private val REGISTRATION_RETRY_DELAY = 2_000L.milliseconds
 
     private suspend fun registerWithPuffin() {
         val serverName = Environment.getServerName()
@@ -63,11 +63,11 @@ object IntegrationsInit : Bootstrap() {
                 }
                 RpcErrors.log(
                     "Failed to register with Puffin (attempt $attempts of $REGISTRATION_ATTEMPTS); " +
-                            "retrying in ${REGISTRATION_RETRY_DELAY_MS}ms",
+                            "retrying in $REGISTRATION_RETRY_DELAY",
                     e,
                     logger
                 )
-                delay(REGISTRATION_RETRY_DELAY_MS)
+                delay(REGISTRATION_RETRY_DELAY)
             }
         }
     }
