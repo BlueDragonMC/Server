@@ -35,24 +35,21 @@ internal class DatabaseConnectionImpl(connectionString: String) : DatabaseConnec
 
     private val logger = LoggerFactory.getLogger(this::class.java)
 
-    private val clientDelegate = lazy {
-        MongoClient.create(MongoClientSettings.builder()
-            .applyConnectionString(ConnectionString(connectionString))
-            .applyToSocketSettings { block ->
-                block.connectTimeout(5, TimeUnit.SECONDS)
-            }
-            .applyToClusterSettings { block ->
-                block.serverSelectionTimeout(5, TimeUnit.SECONDS)
-            }
-            .build())
-    }
-
-    private val client: MongoClient by clientDelegate
+    private val client = MongoClient.create(MongoClientSettings.builder()
+        .applyConnectionString(ConnectionString(connectionString))
+        .applyToConnectionPoolSettings { block ->
+            block.minSize(1)
+        }
+        .applyToSocketSettings { block ->
+            block.connectTimeout(5, TimeUnit.SECONDS)
+        }
+        .applyToClusterSettings { block ->
+            block.serverSelectionTimeout(5, TimeUnit.SECONDS)
+        }
+        .build())
 
     override fun close() {
-        if (clientDelegate.isInitialized()) {
-            clientDelegate.value.close()
-        }
+        client.close()
     }
 
     private val database: MongoDatabase by lazy {
