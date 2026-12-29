@@ -7,9 +7,7 @@ import net.hollowcube.polar.PolarDataConverter
 import net.hollowcube.polar.PolarLoader
 import net.hollowcube.polar.PolarWorld
 import net.hollowcube.polar.PolarWriter
-import net.kyori.adventure.key.Key
 import net.minestom.server.instance.InstanceContainer
-import net.minestom.server.instance.anvil.AnvilLoader
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -22,12 +20,26 @@ import java.nio.file.Paths
 
 private val client = OkHttpClient()
 
-class PolarMapProvider : Maps.MapProvider<PolarLoader>() {
+class PolarMapProvider : Maps.MapProvider() {
 
     private val logger = LoggerFactory.getLogger(this::class.java)
 
     override suspend fun provideMap(source: Maps.MapSource): PolarLoader {
         logger.info("Providing Polar map at ${source.url}")
+        if (source.url.startsWith("file:")) {
+            val path = Paths.get(URI.create(source.url))
+            if (!Files.isRegularFile(path)) {
+                logger.info("Map '${source.id}' has no contents yet. Providing an empty map with default values.")
+                return PolarLoader(PolarWorld()).setParallel(true)
+            }
+            return try {
+                withContext(Dispatchers.IO) {
+                    Files.newInputStream(path)
+                }.use { PolarLoader(it).setParallel(true) }
+            } catch (e: Throwable) {
+                throw IOException("Failed to parse map '${source.id}' from ${source.url}", e)
+            }
+        }
         val request = Request.Builder().url(source.url).build()
         return client.newCall(request).executeAsync().use { response ->
             logger.info("Got response of length ${response.body.contentLength()} (HTTP ${response.code})")
@@ -55,32 +67,15 @@ class PolarMapProvider : Maps.MapProvider<PolarLoader>() {
     }
 
     override suspend fun uploadMap(source: Maps.MapSource, bytes: ByteArray) {
+        if (source.url.startsWith("file:")) {
+            val path = Paths.get(URI.create(source.url))
+            withContext(Dispatchers.IO) {
+                path.parent?.let(Files::createDirectories)
+                Files.write(path, bytes)
+            }
+            return
+        }
         val request = Request.Builder().url(source.url).method("POST", bytes.toRequestBody()).build()
         client.newCall(request).executeAsync()
-    }
-}
-
-class AnvilMapProvider : Maps.MapProvider<AnvilLoader>() {
-
-    private val logger = LoggerFactory.getLogger(this::class.java)
-
-    @Suppress("DEPRECATION", "removal")
-    override suspend fun provideMap(source: Maps.MapSource): AnvilLoader {
-        logger.info("Providing Anvil map at ${source.url}")
-        val path = Paths.get(URI.create(source.url))
-        // Worlds created before 26.1 use the legacy `region/` layout and have no `dimensions/` directory.
-        return if (Files.isDirectory(path.resolve("dimensions"))) {
-            AnvilLoader(path, Key.key("minecraft", "overworld"))
-        } else {
-            AnvilLoader(path)
-        }
-    }
-
-    override suspend fun serializeMap(instance: InstanceContainer): ByteArray {
-        TODO("Anvil map saving is not implemented")
-    }
-
-    override suspend fun uploadMap(source: Maps.MapSource, bytes: ByteArray) {
-        TODO("Anvil map saving is not implemented")
     }
 }

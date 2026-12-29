@@ -1,6 +1,5 @@
 package com.bluedragonmc.server.module.minigame.win
 
-import com.bluedragonmc.api.grpc.CommonTypes
 import com.bluedragonmc.server.Game
 import com.bluedragonmc.server.JoinPreparation
 import com.bluedragonmc.server.ModuleHolder
@@ -59,7 +58,7 @@ class WinModuleTest {
     }
 
     private class TestGame(private val env: Env, val winModule: WinModule) : Game(
-        GameData("test", Maps.MapSource("test", "test", CommonTypes.MapFormat.UNRECOGNIZED, ""), GameModeId.DEFAULT)
+        GameData("test", Maps.MapSource("test", "test", ""), GameModeId.DEFAULT)
     ) {
         lateinit var createdInstance: Instance
 

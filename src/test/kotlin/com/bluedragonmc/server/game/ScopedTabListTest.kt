@@ -1,6 +1,5 @@
 package com.bluedragonmc.server.game
 
-import com.bluedragonmc.api.grpc.CommonTypes
 import com.bluedragonmc.server.Game
 import com.bluedragonmc.server.JoinPreparation
 import com.bluedragonmc.server.ModuleHolder
@@ -64,7 +63,7 @@ class ScopedTabListTest {
     }
 
     private class TestGame(private val env: Env) : Game(
-        GameData("test", Maps.MapSource("test", "test", CommonTypes.MapFormat.UNRECOGNIZED, ""), GameModeId.DEFAULT)
+        GameData("test", Maps.MapSource("test", "test", ""), GameModeId.DEFAULT)
     ) {
         lateinit var instanceA: Instance
         lateinit var instanceB: Instance

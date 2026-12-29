@@ -82,7 +82,7 @@ class TestQueue : Queue() {
     override fun start() {
         maps = runBlocking {
             Messaging.outgoing.getAvailableMaps(null, null, null).mapsList.map {
-                Maps.MapSource(it.mapId, it.mapUrl, it.mapFormat, it.mapConfig)
+                Maps.MapSource(it.mapId, it.mapUrl, it.mapConfig)
             }
         }
         TickDispatcher.launch {

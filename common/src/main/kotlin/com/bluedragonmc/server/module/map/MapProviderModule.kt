@@ -57,7 +57,7 @@ class MapProviderModule(
 
     companion object {
         val loadedMaps = ConcurrentHashMap<String, InstanceContainer>()
-        val MAP_NAME_TAG = Tag.String("anvil_file_map_name")
+        val MAP_NAME_TAG = Tag.String("map_name")
 
         init {
             // If an InstanceContainer is unregistered, remove it from `loadedMaps` so it can be garbage collected

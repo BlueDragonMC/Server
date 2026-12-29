@@ -7,9 +7,7 @@ import net.kyori.adventure.text.Component
 import net.minestom.server.command.CommandSender
 import net.minestom.server.entity.Player
 import java.io.File
-import java.nio.file.Paths
 import java.util.*
-import kotlin.io.path.name
 
 /**
  * Stub - no functionality. Used in development and testing environments.
@@ -57,16 +55,22 @@ class OutgoingRPCHandlerStub : OutgoingRPCHandler {
     }
 
     override suspend fun getAvailableMaps(gameName: String?, gameMode: String?, whitelist: List<UUID>?): Map.MapList {
-        val mapDefs = File("worlds").listFiles()
-            .flatMap { it.listFiles().map { file -> file.absolutePath } }
-            .map { mapFolderPath ->
-                CommonTypes.MapSource.newBuilder()
-                    .setMapId(Paths.get(mapFolderPath).name)
-                    .setMapConfig(File(mapFolderPath, "config.yml").readText())
-                    .setMapFormat(CommonTypes.MapFormat.ANVIL)
-                    .setMapUrl(File(mapFolderPath).toURI().toURL().toString())
-                    .build()
+        val worldsFolder = File("worlds")
+        val mapDefs = worldsFolder.listFiles()
+            ?.filter { it.isDirectory }
+            ?.flatMap { gameDir ->
+                gameDir.listFiles()
+                    ?.filter { it.isDirectory && File(it, "config.yml").isFile }
+                    ?.map { mapDir ->
+                        CommonTypes.MapSource.newBuilder()
+                            .setMapId(mapDir.name)
+                            .setMapConfig(File(mapDir, "config.yml").readText())
+                            .setMapUrl(File(mapDir, "world.polar").toURI().toString())
+                            .build()
+                    }
+                    ?: emptyList()
             }
+            ?: emptyList()
         return Map.MapList.newBuilder().addAllMaps(mapDefs).build()
     }
 

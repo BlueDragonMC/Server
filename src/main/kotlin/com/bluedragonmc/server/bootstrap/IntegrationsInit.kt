@@ -1,6 +1,5 @@
 package com.bluedragonmc.server.bootstrap
 
-import com.bluedragonmc.api.grpc.CommonTypes
 import com.bluedragonmc.server.api.Environment
 import com.bluedragonmc.server.api.IncomingRPCHandlerStub
 import com.bluedragonmc.server.api.OutgoingRPCHandlerStub
@@ -22,8 +21,7 @@ object IntegrationsInit : Bootstrap() {
     override fun hook(eventNode: EventNode<Event>) {
         Database.initialize(DatabaseConnectionImpl(Environment.mongoConnectionString))
         Permissions.initialize(PermissionManagerImpl())
-        Maps.registerMapProvider(CommonTypes.MapFormat.POLAR, PolarMapProvider())
-        Maps.registerMapProvider(CommonTypes.MapFormat.ANVIL, AnvilMapProvider())
+        Maps.registerMapProvider(PolarMapProvider())
 
         if (Environment.current.isDev) {
             logger.info("Using no-op stubs for messaging as this server is in a development environment.")

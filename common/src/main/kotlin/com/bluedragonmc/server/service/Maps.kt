@@ -29,10 +29,6 @@ object Maps {
          */
         val url: String,
         /**
-         * The format used to encode this map's data.
-         */
-        val format: CommonTypes.MapFormat,
-        /**
          * Raw configuration for this map, parsed on each access.
          */
         private val rawConfig: String,
@@ -114,8 +110,8 @@ object Maps {
         constructor() : this("", null)
     }
 
-    abstract class MapProvider<L : ChunkLoader> {
-        abstract suspend fun provideMap(source: MapSource): L
+    abstract class MapProvider {
+        abstract suspend fun provideMap(source: MapSource): ChunkLoader
 
         /**
          * Serializes the current contents of [instance] into the map's binary format.
@@ -134,23 +130,24 @@ object Maps {
             uploadMap(source, serializeMap(instance))
     }
 
-    private val mapProviders = mutableMapOf<CommonTypes.MapFormat, MapProvider<*>>()
+    @Volatile
+    private var mapProvider: MapProvider? = null
 
     suspend fun provideMap(source: MapSource): ChunkLoader =
-        mapProviders[source.format]?.provideMap(source)
-            ?: error("No valid map provider found to fulfill request: $source")
+        mapProvider?.provideMap(source)
+            ?: error("No valid map provider registered to fulfill request: $source")
 
-    suspend fun serializeMap(source: MapSource, instance: InstanceContainer): ByteArray =
-        (mapProviders[source.format] as? MapProvider<ChunkLoader>)?.serializeMap(instance)
-            ?: error("No valid map provider found to fulfill serialize request: $source")
+    suspend fun serializeMap(instance: InstanceContainer): ByteArray =
+        mapProvider?.serializeMap(instance)
+            ?: error("No valid map provider registered to fulfill serialize request")
 
     suspend fun uploadMap(source: MapSource, bytes: ByteArray) =
-        (mapProviders[source.format] as? MapProvider<ChunkLoader>)?.uploadMap(source, bytes)
-            ?: error("No valid map provider found to fulfill save request: $source")
+        mapProvider?.uploadMap(source, bytes)
+            ?: error("No valid map provider registered to fulfill save request: $source")
 
     suspend fun saveMap(source: MapSource, instance: InstanceContainer) =
-        (mapProviders[source.format] as? MapProvider<ChunkLoader>)?.saveMap(source, instance)
-            ?: error("No valid map provider found to fulfill save request: $source")
+        mapProvider?.saveMap(source, instance)
+            ?: error("No valid map provider registered to fulfill save request: $source")
 
     suspend fun saveMapConfig(source: MapSource, config: ConfigurationNode) {
         Messaging.outgoing.updateMapConfig(source.id, serializeMapConfig(config))
@@ -162,7 +159,7 @@ object Maps {
     fun serializeMapConfig(config: ConfigurationNode): String =
         GsonConfigurationLoader.builder().buildAndSaveString(config)
 
-    fun registerMapProvider(format: CommonTypes.MapFormat, mapProvider: MapProvider<*>) {
-        mapProviders[format] = mapProvider
+    fun registerMapProvider(mapProvider: MapProvider) {
+        this.mapProvider = mapProvider
     }
 }

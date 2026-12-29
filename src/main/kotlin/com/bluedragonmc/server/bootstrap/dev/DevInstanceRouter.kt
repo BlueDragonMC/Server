@@ -1,6 +1,5 @@
 package com.bluedragonmc.server.bootstrap.dev
 
-import com.bluedragonmc.api.grpc.CommonTypes
 import com.bluedragonmc.server.CustomPlayer
 import com.bluedragonmc.server.Game
 import com.bluedragonmc.server.JoinPreparation
@@ -32,12 +31,19 @@ object DevInstanceRouter : Bootstrap(EnvType.DEVELOPMENT) {
 
     override fun hook(eventNode: EventNode<Event>) {
 
-        val worldsFolder = File("worlds/${Environment.defaultGameName}").listFiles().first()
+        val worldsFolder = File("worlds/${Environment.defaultGameName}").listFiles()
+            ?.filter { it.isDirectory && File(it, "config.yml").isFile }
+            ?.minByOrNull { it.name }
+            ?: error("No local Polar maps found in worlds/${Environment.defaultGameName}. Expected <map>/config.yml and <map>/world.polar.")
         lobby = runBlocking {
             GameLoader.createNewGame(
                 GameData(
                     Environment.defaultGameName,
-                    Maps.MapSource(worldsFolder.name, "file://${worldsFolder.absolutePath}", CommonTypes.MapFormat.ANVIL, File(worldsFolder, "config.yml").readText()),
+                    Maps.MapSource(
+                        worldsFolder.name,
+                        File(worldsFolder, "world.polar").toURI().toString(),
+                        File(worldsFolder, "config.yml").readText()
+                    ),
                     GameModes.defaultFor(Environment.defaultGameName).id,
                 )
             )

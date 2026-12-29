@@ -52,7 +52,6 @@ object IPCQueue : Queue() {
         val mapSource = Maps.MapSource(
             request.mapSource.mapId,
             request.mapSource.mapUrl,
-            request.mapSource.mapFormat,
             request.mapSource.mapConfig,
         )
         val game = GameLoader.createNewGame(GameData(gameRequest.game, mapSource, gameRequest.mode))

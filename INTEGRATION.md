@@ -121,37 +121,25 @@ Puffin only treats a pod as a placement candidate when it is Ready. When a pod i
 
 ### 4.4: World Loading
 
-Worlds are currently stored in the Anvil format and mounted into each game server's container.
-The directory structure looks something like this:
+Worlds are stored in MongoDB in the `bluedragon` database using the [Polar](https://github.com/hollow-cube/polar) format.
 
-```
-/
- server/
-        worlds/
-               game_name/
-                         map_name_1/
-                                    level.dat
-                                    config.yml
-                                    region/
-                         other_map_name/
-                                        level.dat
-                                        config.yml
-                                        region/
-               other_game_name/
-                               map_name_1/
-                                          level.dat
-                                          config.yml
-                                          region/
-                               other_map_name/
-                                              level.dat
-                                              config.yml
-                                              region/
-```
+- The `mapConfig` collection contains one document per map:
+  - `_id`: The unique map ID.
+  - `world`: Map configuration values (see below).
+  - Any additional map-specific top-level keys from the map's configuration.
+- The `mapData` collection contains one document per map that has world data:
+  - `_id`: The map ID, matching the `mapConfig` document.
+  - `data`: Binary Polar world data.
+- Maps without an entry in `mapData` (or with an empty one) are treated as empty worlds, which is useful for
+  procedurally generated maps that only need configuration.
+
+Puffin serves map data over HTTP at `GET /map/<map_id>/data`. Game servers
+download the Polar map data from that endpoint and load it with `PolarLoader`.
 
 ### 4.5: World Configuration
 
-Each map can have a `config.yml` file inside the Anvil world folder with a few keys.
-All map-specific keys are namespaced under the `world` key.
+Each map's configuration is stored in the `world` object of its `mapConfig` document. All map-specific keys are
+namespaced under the `world` key.
 
 * `world`: (the parent key)
     * `name`: A display name for the map

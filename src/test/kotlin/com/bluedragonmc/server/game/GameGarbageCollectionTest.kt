@@ -1,6 +1,5 @@
 package com.bluedragonmc.server.game
 
-import com.bluedragonmc.api.grpc.CommonTypes
 import com.bluedragonmc.server.Game
 import com.bluedragonmc.server.GameRegistry
 import com.bluedragonmc.server.api.DatabaseConnectionStub
@@ -24,7 +23,7 @@ class GameGarbageCollectionTest {
     private class TestGame : Game(
         GameData(
             "test",
-            Maps.MapSource("test", "test", CommonTypes.MapFormat.UNRECOGNIZED, ""),
+            Maps.MapSource("test", "test", ""),
             GameModeId.DEFAULT,
         )
     ) {

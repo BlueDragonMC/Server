@@ -1,6 +1,5 @@
 package com.bluedragonmc.server.game
 
-import com.bluedragonmc.api.grpc.CommonTypes
 import com.bluedragonmc.server.Game
 import com.bluedragonmc.server.GameRegistry
 import com.bluedragonmc.server.ModuleHolder
@@ -65,7 +64,7 @@ class GameInitializationFailureTest {
     private class FailingGame : Game(
         GameData(
             "test",
-            Maps.MapSource("test", "test", CommonTypes.MapFormat.UNRECOGNIZED, ""),
+            Maps.MapSource("test", "test", ""),
             GameModeId.DEFAULT,
         )
     ) {
@@ -81,7 +80,7 @@ class GameInitializationFailureTest {
     private class FailingAfterRegisteringInstanceGame : Game(
         GameData(
             "test",
-            Maps.MapSource("test", "test", CommonTypes.MapFormat.UNRECOGNIZED, ""),
+            Maps.MapSource("test", "test", ""),
             GameModeId.DEFAULT,
         )
     ) {
