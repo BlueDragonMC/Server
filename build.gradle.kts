@@ -85,7 +85,7 @@ fun isInCI() = System.getenv("CI") != null
 
 fun getPublishingVersion(): String = if (isInCI()) {
     val commitSha = getOutputOf("git rev-parse --verify --short HEAD")
-    val date = SimpleDateFormat("YYYY-MM-dd").format(Date())
+    val date = SimpleDateFormat("yyyy-MM-dd").format(Date())
 
     "$date-$commitSha"
 } else {
