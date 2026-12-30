@@ -175,6 +175,10 @@ object Maps {
         Messaging.outgoing.copyMapData(sourceMapId, targetMapId)
     }
 
+    suspend fun deleteMap(mapId: String) {
+        Messaging.outgoing.deleteMap(mapId)
+    }
+
     /**
      * Serializes a map configuration to JSON.
      */

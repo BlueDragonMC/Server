@@ -88,6 +88,10 @@ class OutgoingRPCHandlerStub : OutgoingRPCHandler {
 
     }
 
+    override suspend fun deleteMap(mapId: String) {
+
+    }
+
     override suspend fun addToQueue(player: Player, gameType: CommonTypes.GameType) {
 
     }

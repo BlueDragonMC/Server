@@ -43,6 +43,7 @@ interface OutgoingRPCHandler {
     ): com.bluedragonmc.api.grpc.Map.MapList
     suspend fun updateMapConfig(mapId: String, configJson: String)
     suspend fun copyMapData(sourceMapId: String, targetMapId: String)
+    suspend fun deleteMap(mapId: String)
 
     // Queue
     suspend fun addToQueue(player: Player, gameType: GameType)

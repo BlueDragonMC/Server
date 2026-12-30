@@ -264,6 +264,14 @@ class OutgoingRPCHandlerImpl(serverAddress: String, serverPort: Int) : OutgoingR
         )
     }
 
+    override suspend fun deleteMap(mapId: String) {
+        mapStub.withDeadlineAfter(10, TimeUnit.SECONDS).deleteMap(
+            Map.DeleteMapRequest.newBuilder()
+                .setMapId(mapId)
+                .build()
+        )
+    }
+
     override suspend fun addToQueue(player: Player, gameType: CommonTypes.GameType) {
         queueStub.withDeadlineAfter(5, TimeUnit.SECONDS).addToQueue(
             Queue.AddToQueueRequest.newBuilder()
