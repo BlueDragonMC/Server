@@ -21,6 +21,7 @@ import net.minestom.server.entity.Player
 import org.slf4j.LoggerFactory
 import java.time.Duration
 import kotlin.reflect.jvm.jvmName
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * A temporary queue system that exists only on the current Minestom server.
@@ -97,9 +98,11 @@ class TestQueue : Queue() {
                             queuedPlayers.invalidate(player)
                             return@forEach
                         }
+                        val quickJoin = request.mapId == null
                         val game = GameRegistry.games.firstOrNull {
                             it.data.name == request.game
                                 && (it.data.mapSource matches request.toProto())
+                                && (!quickJoin || (it.data.mapSource.isQuickJoinable && it.data.mapSource.isOfficial))
                                 && (it.data.mapSource.isPlayerAllowed(player.uuid))
                                 && it.data.mode == request.mode
                         }
@@ -112,7 +115,11 @@ class TestQueue : Queue() {
                         if (instanceStarting) return@forEach
                         logger.info("Starting a new instance for ${player.username}")
                         player.sendMessage(Component.translatable("queue.creating_instance", NamedTextColor.GREEN))
-                        val map = maps.filter { map -> map matches request.toProto() && map.isPlayerAllowed(player.uuid) }.random()
+                        val map = maps.filter { map ->
+                            map matches request.toProto()
+                                    && map.isPlayerAllowed(player.uuid)
+                                    && (!quickJoin || (map.isQuickJoinable && map.isOfficial))
+                        }.random()
                         logger.info("Map chosen: ${map.id}")
                         try {
                             GameLoader.createNewGame(
@@ -141,7 +148,7 @@ class TestQueue : Queue() {
                 } catch (e: Exception) {
                     logger.error("Error while processing the test queue", e)
                 }
-                delay(500)
+                delay(500.milliseconds)
             }
         }
     }

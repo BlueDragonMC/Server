@@ -19,6 +19,12 @@ object Maps {
 
     private val logger = LoggerFactory.getLogger(Maps::class.java)
 
+    /** Generic map configuration keys under the `world` node. */
+    object ConfigKeys {
+        const val QUICK_JOIN = "quickJoin"
+        const val OFFICIAL = "official"
+    }
+
     data class MapSource(
         /**
          * The unique identifier for this map.
@@ -64,6 +70,14 @@ object Maps {
             if (!config.node("world").hasChild("whitelist")) return@lazy null
             config.node("world", "whitelist").getList(UUID::class.java)
         }
+
+        /** Whether this map may be chosen by quick join. */
+        val isQuickJoinable: Boolean
+            get() = config.node("world", ConfigKeys.QUICK_JOIN).getBoolean(false)
+
+        /** Whether this map is first-party/official. */
+        val isOfficial: Boolean
+            get() = config.node("world", ConfigKeys.OFFICIAL).getBoolean(false)
 
         /**
          * Returns true if this map is playable on the specified game and mode, false otherwise.
@@ -151,6 +165,14 @@ object Maps {
 
     suspend fun saveMapConfig(source: MapSource, config: ConfigurationNode) {
         Messaging.outgoing.updateMapConfig(source.id, serializeMapConfig(config))
+    }
+
+    suspend fun saveMapConfig(mapId: String, config: ConfigurationNode) {
+        Messaging.outgoing.updateMapConfig(mapId, serializeMapConfig(config))
+    }
+
+    suspend fun copyMapData(sourceMapId: String, targetMapId: String) {
+        Messaging.outgoing.copyMapData(sourceMapId, targetMapId)
     }
 
     /**

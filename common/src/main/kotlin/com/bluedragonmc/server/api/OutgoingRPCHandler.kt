@@ -34,8 +34,15 @@ interface OutgoingRPCHandler {
     suspend fun queryPlayer(username: String? = null, uuid: UUID? = null): QueryPlayerResponse
 
     // Maps
-    suspend fun getAvailableMaps(gameName: String?, gameMode: String?, whitelist: List<UUID>?): com.bluedragonmc.api.grpc.Map.MapList
+    suspend fun getAvailableMaps(
+        gameName: String?,
+        gameMode: String?,
+        whitelist: List<UUID>?,
+        quickJoinOnly: Boolean = false,
+        officialOnly: Boolean = false,
+    ): com.bluedragonmc.api.grpc.Map.MapList
     suspend fun updateMapConfig(mapId: String, configJson: String)
+    suspend fun copyMapData(sourceMapId: String, targetMapId: String)
 
     // Queue
     suspend fun addToQueue(player: Player, gameType: GameType)

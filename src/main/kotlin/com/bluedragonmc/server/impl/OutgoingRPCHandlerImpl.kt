@@ -229,12 +229,20 @@ class OutgoingRPCHandlerImpl(serverAddress: String, serverPort: Int) : OutgoingR
         )
     }
 
-    override suspend fun getAvailableMaps(gameName: String?, gameMode: String?, whitelist: List<UUID>?): Map.MapList {
-        val builder = com.bluedragonmc.api.grpc.Map.GetAvailableMapsRequest.newBuilder()
+    override suspend fun getAvailableMaps(
+        gameName: String?,
+        gameMode: String?,
+        whitelist: List<UUID>?,
+        quickJoinOnly: Boolean,
+        officialOnly: Boolean,
+    ): Map.MapList {
+        val builder = Map.GetAvailableMapsRequest.newBuilder()
         if (gameName != null) builder.gameName = gameName
         if (gameMode != null) builder.gameMode = gameMode
         if (whitelist != null) builder.whitelist =
-            com.bluedragonmc.api.grpc.Map.PlayerList.newBuilder().addAllPlayers(whitelist.map { it.toString() }).build()
+            Map.PlayerList.newBuilder().addAllPlayers(whitelist.map { it.toString() }).build()
+        if (quickJoinOnly) builder.quickJoinOnly = true
+        if (officialOnly) builder.officialOnly = true
         return mapStub.withDeadlineAfter(5, TimeUnit.SECONDS).getAvailableMaps(builder.build())
     }
 
@@ -245,7 +253,15 @@ class OutgoingRPCHandlerImpl(serverAddress: String, serverPort: Int) : OutgoingR
                 .setConfigJson(configJson)
                 .build()
         )
+    }
 
+    override suspend fun copyMapData(sourceMapId: String, targetMapId: String) {
+        mapStub.withDeadlineAfter(30, TimeUnit.SECONDS).copyMapData(
+            Map.CopyMapDataRequest.newBuilder()
+                .setSourceMapId(sourceMapId)
+                .setTargetMapId(targetMapId)
+                .build()
+        )
     }
 
     override suspend fun addToQueue(player: Player, gameType: CommonTypes.GameType) {

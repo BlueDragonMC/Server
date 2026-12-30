@@ -54,7 +54,13 @@ class OutgoingRPCHandlerStub : OutgoingRPCHandler {
         return PlayerTrackerOuterClass.QueryPlayerResponse.getDefaultInstance()
     }
 
-    override suspend fun getAvailableMaps(gameName: String?, gameMode: String?, whitelist: List<UUID>?): Map.MapList {
+    override suspend fun getAvailableMaps(
+        gameName: String?,
+        gameMode: String?,
+        whitelist: List<UUID>?,
+        quickJoinOnly: Boolean,
+        officialOnly: Boolean,
+    ): Map.MapList {
         val worldsFolder = File("worlds")
         val mapDefs = worldsFolder.listFiles()
             ?.filter { it.isDirectory }
@@ -75,6 +81,10 @@ class OutgoingRPCHandlerStub : OutgoingRPCHandler {
     }
 
     override suspend fun updateMapConfig(mapId: String, configJson: String) {
+
+    }
+
+    override suspend fun copyMapData(sourceMapId: String, targetMapId: String) {
 
     }
 

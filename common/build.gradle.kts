@@ -38,6 +38,7 @@ dependencies {
     testImplementation(libs.minestom)
     testImplementation(libs.minestom.testing)
     testImplementation(libs.coroutines.core)
+    testImplementation(libs.bundles.configurate)
     testRuntimeOnly(libs.junit.engine)
 }
 
