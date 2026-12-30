@@ -91,7 +91,7 @@ class JukeboxCommand(name: String, vararg aliases: String) :
                 val queue = Messaging.outgoing.getSongInfo(player)
                 val status = Jukebox.getState(player)
                 val msg = Component.text()
-                for ((index, song) in queue.songsList.withIndex()) {
+                for ([index, song] in queue.songsList.withIndex()) {
                     msg.append(
                         Component.text("${index + 1}. ", NamedTextColor.GRAY)
                             .append(Component.text(song.songName, BRAND_COLOR_PRIMARY_1))

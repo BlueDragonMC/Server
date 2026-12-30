@@ -215,7 +215,7 @@ object Jukebox : Bootstrap() {
             allowSpectatorClicks = true
         ) {
             var i = 0
-            for ((name, song) in songs.entries) {
+            for ([name, song] in songs.entries) {
                 slot(i++, musicDiscs[i % musicDiscs.size]!!, { player ->
                     val length = song.durationInTicks / song.tempo
                     val minutes = (length / 60).toInt()

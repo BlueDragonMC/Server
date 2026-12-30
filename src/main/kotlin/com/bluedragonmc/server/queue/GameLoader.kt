@@ -31,7 +31,7 @@ object GameLoader {
     private val classes = mutableMapOf<String, Class<out Game>>()
 
     fun loadGames() {
-        gamesList.forEach { (path, props) ->
+        gamesList.forEach { [path, props] ->
             val name = props.getProperty("name")
             val mainClass = props.getProperty("main-class")
             // Load the game's main class, translation keys, and mode provider

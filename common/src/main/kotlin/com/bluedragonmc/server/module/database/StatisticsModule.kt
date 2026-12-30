@@ -134,9 +134,9 @@ class StatisticsModule(private vararg val recorders: StatisticRecorder) : GameMo
     private val history = ConcurrentHashMap<Pair<Player, String>, Pair<Double?, Double>>()
 
     fun getHistory(): List<StatisticRecord> {
-        return history.map { (playerAndKey, values) ->
-            val (player, key) = playerAndKey
-            val (oldValue, newValue) = values
+        return history.map { [playerAndKey, values] ->
+            val [player, key] = playerAndKey
+            val [oldValue, newValue] = values
             StatisticRecord(
                 key = key,
                 player = PlayerRecord(uuid = player.uuid, username = player.username),

@@ -106,7 +106,7 @@ class ConfigModule(private val configFileName: String? = null, private val mapSo
     }
 
     private fun buildSerializationOptions(): ConfigurationOptions = SERIALIZATION_OPTIONS.serializers { builder ->
-        registeredSerializers.forEach { (type, serializer) -> register(builder, type, serializer) }
+        registeredSerializers.forEach { [type, serializer] -> register(builder, type, serializer) }
     }
 
     companion object {

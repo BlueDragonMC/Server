@@ -103,7 +103,7 @@ class AwardsModule : GameModule() {
     private fun distributePostGameAwards(player: Player) {
         synchronized(postGameAwards) {
             var total = 0
-            postGameAwards.entries.removeAll { (award, amount) ->
+            postGameAwards.entries.removeAll { [award, amount] ->
                 if (award.player != player) return@removeAll false
                 total += amount
                 sendAwardMessage(award.player, amount, award.reason)

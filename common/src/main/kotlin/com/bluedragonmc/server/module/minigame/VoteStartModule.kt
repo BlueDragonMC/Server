@@ -120,7 +120,7 @@ class VoteStartModule(
 
     private fun clearPlayerInventories() {
         for (player in players) {
-            for ((index, stack) in player.inventory.itemStacks.withIndex()) {
+            for ([index, stack] in player.inventory.itemStacks.withIndex()) {
                 if (stack == voteStartItem || stack == cancelVoteItem) {
                     player.inventory.setItemStack(index, ItemStack.AIR)
                 }

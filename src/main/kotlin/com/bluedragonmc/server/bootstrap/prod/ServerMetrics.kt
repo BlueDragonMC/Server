@@ -142,8 +142,8 @@ object ServerMetrics : Bootstrap(EnvType.PRODUCTION) {
                 stateCounts.merge(game.state, 1, Int::plus)
                 typeCounts.merge(game.data.name, 1, Int::plus)
             }
-            stateCounts.forEach { (state, count) -> gamesByState.labelValues(state.name).set(count.toDouble()) }
-            typeCounts.forEach { (type, count) -> gamesByType.labelValues(type).set(count.toDouble()) }
+            stateCounts.forEach { [state, count] -> gamesByState.labelValues(state.name).set(count.toDouble()) }
+            typeCounts.forEach { [type, count] -> gamesByType.labelValues(type).set(count.toDouble()) }
 
             instancesLoaded.set(MinecraftServer.getInstanceManager().instances.size.toDouble())
             draining.set(if (ServerLifecycle.isDraining()) 1.0 else 0.0)

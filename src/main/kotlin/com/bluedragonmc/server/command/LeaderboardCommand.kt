@@ -19,7 +19,7 @@ class LeaderboardCommand(name: String, usageString: String, vararg aliases: Stri
         val key = get(keyArgument)
         Database.IO.launch {
             val leaderboard = StatisticsModule.rankPlayersByStatistic(key, OrderBy.DESC, limit = 10)
-            leaderboard.forEach { (doc, value) ->
+            leaderboard.forEach { [doc, value] ->
                 val color = Permissions.getMetadata(doc.uuid).rankColor
                 val formattedName = Component.text(doc.username, color)
                 sender.sendMessage(formattedName + Component.text(" - ", BRAND_COLOR_PRIMARY_2) + Component.text(value, BRAND_COLOR_PRIMARY_1))

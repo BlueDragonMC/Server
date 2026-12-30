@@ -85,7 +85,7 @@ open class BlueDragonCommand(
     }
 
     fun formatPos(pos: Point): String {
-        val (x, y, z) = pos
+        val [x, y, z] = pos
         return String.format("(%.1f, %.1f, %.1f)", x, y, z)
     }
 
@@ -118,7 +118,7 @@ open class BlueDragonCommand(
 
         if (split.size == 1) return string withColor messageColor
         return buildMessage {
-            for ((index, part) in split.withIndex()) {
+            for ([index, part] in split.withIndex()) {
                 message(part)
                 if (index < fields.size) {
                     when (val field = fields[index]) {

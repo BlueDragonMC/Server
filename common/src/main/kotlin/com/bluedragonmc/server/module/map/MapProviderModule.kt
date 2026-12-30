@@ -62,7 +62,7 @@ class MapProviderModule(
         init {
             // If an InstanceContainer is unregistered, remove it from `loadedMaps` so it can be garbage collected
             MinecraftServer.getGlobalEventHandler().addListener(InstanceUnregisterEvent::class.java) { event ->
-                loadedMaps.entries.removeIf { (_, instance) -> instance == event.instance }
+                loadedMaps.entries.removeIf { [_, instance] -> instance == event.instance }
             }
         }
     }

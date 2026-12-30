@@ -14,7 +14,7 @@ class EnchantmentListSerializer : TypeSerializer<EnchantmentList> {
     override fun deserialize(type: Type?, node: ConfigurationNode): EnchantmentList {
         val childrenMap = node.childrenMap()
         val newMap = mutableMapOf<RegistryKey<Enchantment>, Int>()
-        for ((key, value) in childrenMap) {
+        for ([key, value] in childrenMap) {
             val registryKey = MinecraftServer.getEnchantmentRegistry().getKey(Key.key(key.toString()))
                 ?: error("Unknown enchantment: \"$key\"")
             newMap[registryKey] = value.int

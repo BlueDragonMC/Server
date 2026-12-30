@@ -121,7 +121,7 @@ class GameLifecycle(private val game: Game) {
         if (endAfterInitialization != null) { // (true if the game was still initializing when end() was called)
             // Cancel the game's initialization. The next time it hits a suspension point/cancellation check,
             // initialize() will throw a CancellationException and the teardown will run in abortInitialization.
-            val (job, notifyEnding) = endAfterInitialization
+            val [job, notifyEnding] = endAfterInitialization
             job.cancel()
             if (notifyEnding) {
                 game.recorder.log()

@@ -38,7 +38,7 @@ class ScopedCommandModule : GameModule() {
     }
 
     override fun deinitialize() {
-        registeredCommands.forEach { (_, cmd) ->
+        registeredCommands.forEach { [_, cmd] ->
             cmd.games.removeAll { it.get() == parent }
         }
 
@@ -51,7 +51,7 @@ class ScopedCommandModule : GameModule() {
      * Removes commands from the Minestom command manager that aren't currently registered by any games
      */
     private fun unregisterUnusedCommands() {
-        registeredCommands.entries.removeAll { (_, cmd) ->
+        registeredCommands.entries.removeAll { [_, cmd] ->
             val isUnused = cmd.games.all { it.get() == null }
             if (isUnused) {
                 MinecraftServer.getCommandManager().unregister(cmd.command)

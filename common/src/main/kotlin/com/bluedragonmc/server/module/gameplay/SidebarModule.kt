@@ -66,7 +66,7 @@ class SidebarModule(private val title: String) : GameModule() {
 
     override fun deinitialize() {
         ServerShutdownNotice.removeListener(noticeListener)
-        sidebars.forEach { (player, sidebar) -> sidebar.removeViewer(player) }
+        sidebars.forEach { [player, sidebar] -> sidebar.removeViewer(player) }
         sidebars.clear()
     }
 

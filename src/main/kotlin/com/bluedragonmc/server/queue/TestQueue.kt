@@ -62,7 +62,7 @@ class TestQueue : Queue() {
     }
 
     override fun bulkEnqueue(requests: List<Pair<Player, GameRequest>>) {
-        requests.forEach { (player, request) -> queue(player, request) }
+        requests.forEach { [player, request] -> queue(player, request) }
     }
 
     /**
@@ -90,7 +90,7 @@ class TestQueue : Queue() {
             while (isActive) {
                 try {
                     instanceStarting = false
-                    queuedPlayers.asMap().forEach { (player, request) ->
+                    queuedPlayers.asMap().forEach { [player, request] ->
                         if (!GameLoader.gameNames.contains(request.game)) {
                             player.sendMessage(
                                 Component.translatable("queue.error.invalid_game_type", NamedTextColor.RED)

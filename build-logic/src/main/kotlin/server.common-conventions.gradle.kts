@@ -11,6 +11,7 @@ val javaVersion = libs.findVersion("jvm").get().requiredVersion
 tasks.withType<KotlinCompile> {
     compilerOptions {
         jvmTarget.set(JvmTarget.fromTarget(javaVersion))
+        freeCompilerArgs.add("-Xname-based-destructuring=complete")
     }
 }
 

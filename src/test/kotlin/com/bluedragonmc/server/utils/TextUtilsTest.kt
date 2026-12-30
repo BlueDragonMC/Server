@@ -22,7 +22,7 @@ class TextUtilsTest {
             splitComponentToCharacters(it)
         }
 
-        components.zip(results).forEach { (original, split) ->
+        components.zip(results).forEach { [original, split] ->
             assertEquals(original.toPlainText(), split.toPlainText())
         }
     }

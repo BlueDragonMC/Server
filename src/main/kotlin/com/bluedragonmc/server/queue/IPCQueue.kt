@@ -35,7 +35,7 @@ object IPCQueue : Queue() {
     override fun bulkEnqueue(requests: List<Pair<Player, GameRequest>>) {
         requests.forEach { it.first.sendMessage(Component.translatable("queue.adding", NamedTextColor.DARK_GRAY)) }
         Database.IO.launch {
-            Messaging.outgoing.bulkAddToQueue(requests.map { (player, request) -> player to request.toProto() })
+            Messaging.outgoing.bulkAddToQueue(requests.map { [player, request] -> player to request.toProto() })
         }
     }
 

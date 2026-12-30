@@ -19,7 +19,7 @@ class KitSerializer : TypeSerializer<KitsModule.Kit> {
             node.node("description").string?.replace("\\n", "\n") ?: ""
         )
         val icon = node.node("icon").get<Material>() ?: Material.DIAMOND
-        val items = node.node("items").get<Map<String, ItemStack>>()!!.map { (str, itemStack) ->
+        val items = node.node("items").get<Map<String, ItemStack>>()!!.map { [str, itemStack] ->
             val slot = str.toIntOrNull() ?: when (str) {
                 "helmet" -> PlayerInventoryUtils.HELMET_SLOT
                 "chestplate" -> PlayerInventoryUtils.CHESTPLATE_SLOT
