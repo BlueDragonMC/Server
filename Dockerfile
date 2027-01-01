@@ -8,7 +8,7 @@ RUN --mount=target=/home/gradle/.gradle,type=cache \
     /usr/bin/gradle --console=plain --stacktrace --no-daemon -x test installThinDist
 
 # Run the built application
-FROM eclipse-temurin:25-jre-alpine@sha256:e1898fd6a11fc965a994d8ace186fd3585aeb636cf8f05f47a723fcfee0b0918
+FROM eclipse-temurin:25-jre-alpine@sha256:69c2a26e9894016e274c880fa542956d005b3755f84db765145185e87405bd89
 EXPOSE 25565
 EXPOSE 50051
 EXPOSE 8081
